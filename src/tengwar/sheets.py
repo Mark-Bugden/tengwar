@@ -10,6 +10,7 @@
 - lookalikes.png: the same for pairs of classes that differ by a mirror, a stroke or a size.
 - amounts.png: some classes varied by the low, medium and high amounts side by side. Each group of three
   columns shows the same three drawings, varied and warped more or less.
+- marks.png: every Tengwar letter carrying random marks, placed in code, with the marks named under each.
 
 The guide lines are drawn faintly behind each picture; the network never sees them. The random seed is
 fixed, so each run draws the same samples, and sheets from before and after a change can be compared.
@@ -20,7 +21,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from . import generate, guides, paths, reference, render, strokes, vary
+from . import generate, guides, marks, paths, reference, render, strokes, vary
 from .fonts import FONTS
 
 INK = (20, 20, 20)
@@ -124,14 +125,29 @@ def tracing_sheet(script):
 ENLARGE = 3
 
 
-def sample_cell(ink, script, caption):
-    """One picture enlarged with its pixels visible, then at its real size, over the guide lines."""
+def sample_cell(ink, script, caption, lines=1):
+    """One picture enlarged with its pixels visible, then at its real size, over the guide lines, with a
+    caption of up to `lines` lines."""
     big, small = picture(ink, script, ENLARGE), picture(ink, script, 1)
-    cell = Image.new("RGB", (big.width + 8 + small.width, big.height + 16), PAPER)
+    cell = Image.new("RGB", (big.width + 8 + small.width, big.height + 4 + 12 * lines), PAPER)
     cell.paste(big, (0, 0))
     cell.paste(small, (big.width + 8, big.height - small.height))
-    ImageDraw.Draw(cell).text((2, big.height + 2), caption[:30], fill=(110, 110, 110), font=label_font(10))
+    draw = ImageDraw.Draw(cell)
+    for i, line in enumerate(wrapped(caption, cell.width - 4, label_font(10))[:lines]):
+        draw.text((2, big.height + 2 + 12 * i), line, fill=(110, 110, 110), font=label_font(10))
     return cell
+
+
+def wrapped(text, width, font):
+    """The text broken into lines no wider than `width` pixels."""
+    lines, line = [], ""
+    for word in text.split():
+        if line and font.getlength(f"{line} {word}") > width:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}".strip()
+    return [*lines, line]
 
 
 def label_cell(name, script, height, width=190):
@@ -287,6 +303,39 @@ def amounts_sheet(count=3):
     return stack([header, *rows], [6] + [2] * len(rows))
 
 
+# Short names for the marks, for the captions on the marks sheet.
+MARK_NAMES = {
+    "three_dots": "3 dots",
+    "two_dots": "2 dots",
+    "double_acute": "2 acutes",
+    "double_right_curl": "2 right curls",
+    "double_left_curl": "2 left curls",
+    "two_dots_below": "2 dots below",
+    "hook": "s-hook",
+}
+
+
+def marks_row(letter, count=8):
+    """A letter's row on the marks sheet: the clean font glyph, then `count` pictures with random marks,
+    each carrying at least one, the same each run."""
+    rng = generate.random("marks", letter)
+    cells = [clean_cell(letter, "tengwar")]
+    for _ in range(count):
+        chosen = {}
+        while not chosen:
+            chosen = generate.random_marks(letter, rng)
+        ink, used = generate.sample_marked(letter, chosen, rng)
+        names = [MARK_NAMES.get(name, name.replace("_", " ")) for p, name in chosen.items() if p in used]
+        names = names or ["no room for the marks"]
+        cells.append(sample_cell(ink, "tengwar", ", ".join(names), lines=2))
+    return row_of(letter, "tengwar", cells)
+
+
+def marks_sheet():
+    """Every Tengwar letter carrying random marks, placed in code."""
+    return stack([marks_row(letter) for letter in marks.letters()])
+
+
 def main():
     paths.SAMPLES.mkdir(parents=True, exist_ok=True)
     sheets = {}
@@ -297,7 +346,7 @@ def main():
         out = paths.SAMPLES / f"{name}.png"
         make(name.split("-")[1]).save(out)
         print(f"wrote {out.relative_to(paths.ROOT)}")
-    for name, make in (("lookalikes", lookalikes_sheet), ("amounts", amounts_sheet)):
+    for name, make in (("lookalikes", lookalikes_sheet), ("amounts", amounts_sheet), ("marks", marks_sheet)):
         out = paths.SAMPLES / f"{name}.png"
         make().save(out)
         print(f"wrote {out.relative_to(paths.ROOT)}")
