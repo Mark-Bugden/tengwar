@@ -34,6 +34,21 @@ Settled with Mark on 29 November 2026, after checking this plan against the site
 | Language | The demo and write-up are in English only, as for every project on the site. |
 | Visitor drawings | Not collected. The site's demos have no server, analytics or cookies. |
 
+## Working on this plan
+
+This plan is also the handover between sessions. Any agent should be able to read it, find the first unchecked box under "Build order", and carry on from there.
+
+`CLAUDE.md` holds the standing rules for agents in this repo, and they win if they ever disagree with this section. The site's requirements are in `site-contract-tengwar.md`, which lives outside this repo (in Mark's `personal_website` folder), and in the [demo-kit README](https://github.com/Mark-Bugden/demo-kit#readme). This plan covers what is built on top of them.
+
+1. **Read this plan to the end**, then check the state of the repo and of other sessions: `git status`, `git log --oneline -10`, `gh pr list`, and the site's `scripts/status.sh` (in the site clone, `Mark-Bugden.github.io`), which lists this repo once the site's `data/projects.yaml` does. Other sessions work in this repo, the site, demo-kit and the other project repos at the same time. An open PR, or a branch with commits that aren't in main, usually means someone is working there.
+2. **Find where things stand.** The first step under "Build order" with an unchecked box is the current one. The notes under each checked box say what was done and found.
+3. **Record as you go.** When you finish something, tick its box and add sub-bullets with the result: counts, sizes, accuracies, decisions, surprises. Put decisions made with Mark under "Decisions so far", with their date. Settle or add items under "Open questions". Do this in the same PR as the work.
+4. **One PR per change, and merging it puts it live.** Never push to `main` and never create tags. A PR that changes anything in `demo/` (other than tests and Markdown) bumps `version` in `demo/package.json`, or CI fails. Before opening a PR, run CI's checks locally, because every failed run emails Mark. `CLAUDE.md` lists them.
+5. **Training and data.** Training runs on Mark's machine, which has an RTX 3060 (12 GB) if the CPU is too slow. Checkpoints and generated images stay out of git, and the demo ships only the weights. Mark's hand-drawn glyphs are his own and can be committed. The test set stays apart: the networks never train on it, and it is never replayed.
+6. **Copy.** Mark writes the English copy himself: the manifest's text, the write-up and the model card. Use his wording as given, and don't write new prose about him or his work. The demo has no "How this works" (`about`). Everything in the model card must be true: don't invent metrics, data sources, dates or results, and say that the accuracy is measured on Mark's drawings.
+7. **Licences.** Record the licence of every font and tool used to make data in the README. Commit a font only if its licence allows redistribution, and otherwise record where to get it. Ask Mark before using anything whose licence is unclear. Nothing comes from Tolkien's books or the films.
+8. **Other repos.** Read the sibling repos and the site freely, but don't change them. Tell Mark what the site needs (see "Repo and site setup").
+
 ## Why these scripts
 
 The reference project, [Neural Canvas](https://github.com/MuhammadEssa2002/neural_canvas), already covers MNIST digits and Quick, Draw! sketches with live CNN feature maps. Tolkien's three scripts give this demo its own subject and a harder recognition problem.
@@ -261,24 +276,103 @@ Like the other projects, the repo publishes its demo as a bundle, which the site
 - **Demo:** `demo/`, copied from the demo-kit template at its latest release (v0.5.0 on 29 November 2026), with the kit pinned to that tag.
 - **Release workflow:** `.github/workflows/demo.yml`, copied unchanged from zombie-outbreak.
 - **First release:** a stub, so the site can include the project before the demo works.
-- **Plan:** this file becomes `docs/plan.md`, the handover between sessions, with the build order below as checkbox milestones, as in Judging the Journey.
+- **Plan:** this file, `docs/plan.md`, is the handover between sessions, with the build order below as checkbox milestones, as in Judging the Journey (see "Working on this plan").
 - **On the site:** an entry in `data/projects.yaml`, the write-up in `content/projects/<slug>.md`, and the Czech and German card files. A home page project also needs a dot picture in `assets/js/project-shapes.js`.
 
 ## Build order
 
 The Hobbit's runes go first at every stage, because they have no diacritics and read straight into English. Each step produces something that can be checked before the next one starts.
 
-0. **Repo setup.** Create the repo, copy in the demo-kit template, add the release workflow, and release a stub.
-1. **Class lists and reading tables.** Fix the glyph list for each script and the full list of Tengwar marks, and write the Anglo-Saxon rune and Cirth tables.
-2. **Glyph generator.** Stroke definitions traced from fonts in, labelled 48×48 images out, with pen matching, stroke variation, warps, and marks placed in code for Tengwar.
-3. **Baseline networks.** Train the rune network, then the Tengwar network, in PyTorch on synthetic data, and check the exported weights fit the budget.
-4. **Drawing board.** Add preprocessing and the collection mode, draw the hand-drawn set, and measure the gap between synthetic data and handwriting.
-5. **Glyph tab.** Port the forward pass to JavaScript, test it against PyTorch, and show the predicted glyph, its English equivalent and the feature maps, updating live and opening on a sample drawing.
-6. **Glyph tab interactions.** Choose the evidence method, and add the hover and evidence views.
-7. **Word tab for runes.** Group strokes, box each glyph, and show the word in English letters, updating when the pen lifts.
-8. **Word tab for Tengwar.** Add mark attachment, then the Quenya, Sindarin and English mode tables.
-9. **Page.** Write the text and model card, make the stills and thumbnails, and publish.
-10. **Czech and German cards.** A translated description, tagline and tags for each. The demo and write-up stay in English.
+Each step is a milestone. Tick its boxes as they are done, and record what was done and found under them (see "Working on this plan").
+
+### 0. Repo setup (PR, 2026-11-29)
+
+- [x] Create the repo.
+  - Mark created `Mark-Bugden/tengwar` (public, empty) on 2026-11-29. Its first commit, pushed straight to `main` as the site contract allows, is this plan exactly as Mark left it, as `docs/Tengwar Reader project plan.md`. Everything since goes through pull requests.
+- [x] Move this plan to `docs/plan.md`, turn the build order into checkbox milestones, and add "Working on this plan".
+- [x] Add `CLAUDE.md`, `README.md`, the MIT `LICENSE` and `.gitignore`.
+  - The README has a "Fonts and tools" section for their licences, empty until steps 1 and 2 choose them.
+  - `.gitignore` has no data rules yet. The steps that make generated images and checkpoints add them, anchored so that `demo/public/data/` and `demo/public/model/` stay tracked, which `tests/test_repo.py` checks.
+- [x] Create the uv project, with pytest, and `tests.yml` to run it.
+  - Python 3.12 or later, package `src/tengwar`, built with `uv_build`. No runtime dependencies yet. The lock resolved pytest 9.2.0 and ruff 0.17.6.
+  - Ruff is configured as in soudai (line length 110, rules E, F, W, I, B, UP) but isn't in CI: run `uv run ruff check` and `uv run ruff format --check` before a PR.
+  - pytest fails a run that collects no tests, so `tests/test_repo.py` has the first 11. They check that the slug agrees in the manifest, `index.html` and `demo/package.json`, as the contract's "Naming" requires, since the kit's validator sees only `dist/`. They also check that the kit is pinned to the tag `kitVersion` names, and that git ignores `.env` and build output but keeps the lockfiles and the demo's runtime files.
+  - `tests.yml` runs pytest only. node:test joins it when the demo has tests, as in soudai.
+- [x] Copy in the demo-kit template, as a stub.
+  - `demo/` is the kit's `template/` at v0.5.0 (commit `4e3908b`), pinned to that tag, and filled in from the site contract's appendix: the kit's frame around `static.webp`, the status "Coming soon: this demo is a stub." and no controls. The manifest has Mark's title, tagline, summary and tags from this plan, status `stub`, a stage height of 560 px as in most of the other demos, and no `about` or model card. The demo's version is 0.1.0.
+  - The images are a placeholder drawn in code, with no fonts: an Anglo-Saxon rune on a board, and the same drawing as a 48×48 grid. The script that drew it isn't kept, since step 9 renders the real stills from the demo.
+  - The bundle is 80.8 KB and passes `npx demo-kit validate dist/` with the tag check. It mounts with no console errors under `vite preview`, on a phone-sized window too, and embedded as the site embeds it, under `/demos/tengwar/` with `data-embedded`, in both themes.
+- [x] Add the release workflow.
+  - `.github/workflows/demo.yml`, copied unchanged from zombie-outbreak's `main`. It is the same as soudai's.
+- [ ] Release a stub.
+  - Merging the step 0 PR releases `v0.1.0` with `demo-tengwar.zip`. Confirm it with `gh release view v0.1.0`, and tick this box in the next PR.
+  - Mark then adds the project to the site (see "Repo and site setup"). Its status is `stub`, so its page stays hidden.
+
+### 1. Class lists and reading tables
+
+- [ ] Fix the glyph list for each script.
+- [ ] Fix the full list of Tengwar marks.
+- [ ] Write the Anglo-Saxon rune table.
+- [ ] Write the Cirth table.
+
+### 2. Glyph generator
+
+- [ ] Stroke definitions traced from fonts in, labelled 48×48 images out.
+- [ ] Pen matching.
+- [ ] Stroke variation.
+- [ ] Warps.
+- [ ] Marks placed in code for Tengwar.
+
+### 3. Baseline networks
+
+- [ ] Train the rune network in PyTorch on synthetic data.
+- [ ] Train the Tengwar network in PyTorch on synthetic data.
+- [ ] Check the exported weights fit the budget.
+
+### 4. Drawing board
+
+- [ ] Add preprocessing.
+- [ ] Add the collection mode.
+- [ ] Draw the hand-drawn set.
+- [ ] Measure the gap between synthetic data and handwriting.
+
+### 5. Glyph tab
+
+- [ ] Port the forward pass to JavaScript, and test it against PyTorch.
+- [ ] Show the predicted glyph, its English equivalent and the feature maps.
+- [ ] Update live, and open on a sample drawing.
+
+### 6. Glyph tab interactions
+
+- [ ] Choose the evidence method.
+- [ ] Add the hover views.
+- [ ] Add the evidence view.
+
+### 7. Word tab for runes
+
+- [ ] Group strokes.
+- [ ] Box each glyph.
+- [ ] Show the word in English letters, updating when the pen lifts.
+
+### 8. Word tab for Tengwar
+
+- [ ] Add mark attachment.
+- [ ] Add the Quenya mode table.
+- [ ] Add the Sindarin mode table.
+- [ ] Add the English mode table.
+
+### 9. Page
+
+- [ ] Write the text and model card.
+- [ ] Make the stills and thumbnails.
+- [ ] Publish.
+
+### 10. Czech and German cards
+
+The demo and write-up stay in English.
+
+- [ ] A translated description, tagline and tags for the Czech card.
+- [ ] A translated description, tagline and tags for the German card.
 
 Step 4 is the first real test of the idea. If networks trained on synthetic data read handwriting badly, fix that before building either tab.
 

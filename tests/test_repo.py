@@ -1,0 +1,61 @@
+"""Checks on the repository: the slug agrees wherever the site reads it, and git ignores what it should."""
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+DEMO = ROOT / "demo"
+SLUG = "tengwar"
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+MANIFEST = read_json(DEMO / "public" / "manifest.json")
+PACKAGE = read_json(DEMO / "package.json")
+
+
+def test_the_slug_matches_everywhere_the_site_contract_lists():
+    assert MANIFEST["slug"] == SLUG
+    assert MANIFEST["writeup"] == f"/projects/{SLUG}/"
+    assert PACKAGE["name"] == f"{SLUG}-demo"
+    assert f'data-demo="{SLUG}"' in (DEMO / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_kit_is_pinned_to_a_tag_that_matches_the_manifest():
+    pin = PACKAGE["dependencies"]["@mark-bugden/demo-kit"]
+    match = re.fullmatch(r"github:Mark-Bugden/demo-kit#v(\d+\.\d+\.\d+)", pin)
+    assert match, f"the kit must be pinned to a release tag, not {pin}"
+    assert match[1] == MANIFEST["kitVersion"]
+
+
+def ignored(relative):
+    """Whether git would ignore `relative`, judged by the ignore rules alone (--no-index)."""
+    result = subprocess.run(["git", "check-ignore", "-q", "--no-index", relative], cwd=ROOT)
+    assert result.returncode in (0, 1), f"git check-ignore failed for {relative}"
+    return result.returncode == 0
+
+
+@pytest.mark.parametrize("path", [".env", ".venv/", "demo/node_modules/", "demo/dist/"])
+def test_secrets_and_build_output_are_ignored(path):
+    assert ignored(path)
+
+
+# The demo's runtime files must be committed, since CI builds the demo without running the pipeline.
+@pytest.mark.parametrize(
+    "path",
+    [
+        "uv.lock",
+        "demo/package-lock.json",
+        "demo/public/manifest.json",
+        "demo/public/model/weights.json",
+        "demo/public/data/outlines.json",
+    ],
+)
+def test_lockfiles_and_the_demos_runtime_files_are_tracked(path):
+    assert not ignored(path)
