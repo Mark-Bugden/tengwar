@@ -1,5 +1,6 @@
 """Checks on stroke variation (vary.py): the same seed gives the same drawing, the drawing stays in the frame
-and on the guide lines, joins get gaps and overshoots, and nothing is mirrored.
+and on the guide lines, joins get gaps and overshoots, and nothing is mirrored. The checks on the frame and
+the lines are made on the finished drawing, varied and then warped (warp.py); test_warp.py checks the warps.
 
 Like test_generator.py, these need no fonts: they vary the committed stroke definitions.
 """
@@ -25,8 +26,16 @@ def source(variant):
     return generate.Source(variant["font"], generate.freeze(variant["strokes"]))
 
 
-def varied(script, name, variant, seed, amount=1.0):
+def varied(script, name, variant, seed, amount=generate.AMOUNT):
+    """The finished drawing: varied, then warped."""
     return generate.varied(source(variant), script, name, generate.random("test", name, seed), amount)
+
+
+def stroke_varied(script, name, variant, seed, amount=generate.AMOUNT):
+    """The drawing varied, but not warped."""
+    rng = generate.random("test", name, seed)
+    on_lines = not generate.is_mark(script, name)
+    return vary.vary(variant["strokes"], script, rng, amount, on_lines, curl=generate.CURLS.get(name, 0))
 
 
 def extent(drawn):
@@ -68,15 +77,15 @@ def test_varied_drawings_stay_inside_the_frame(definitions, script):
 
 @pytest.mark.parametrize("script", SCRIPTS)
 def test_varied_drawings_keep_their_height_on_the_lines(definitions, script):
-    """No glyph rises above or sinks below where its source reaches by more than a little, even at the high
-    amount. A gap at a join may still leave it a little shorter."""
+    """No glyph rises above or sinks below where its source reaches by more than a little, at the amount
+    the training pictures use. A gap at a join may still leave it a little shorter."""
     for name, variants in definitions[script].items():
         if generate.is_mark(script, name):
             continue
         for variant in variants:
             own_low, own_high = extent(variant["strokes"])
             for seed in SEEDS:
-                low, high = extent(varied(script, name, variant, seed, vary.AMOUNTS["high"]))
+                low, high = extent(varied(script, name, variant, seed))
                 assert high[1] - own_high[1] < 0.25 and own_low[1] - low[1] < 0.25, (name, seed)
 
 
@@ -95,7 +104,7 @@ def test_height_pairs_never_drift_into_each_other(definitions, short, tall, end)
         result = []
         for variant in definitions["tengwar"][name]:
             for seed in range(30):
-                low, high = extent(varied("tengwar", name, variant, seed, vary.AMOUNTS["high"]))
+                low, high = extent(varied("tengwar", name, variant, seed))
                 result.append(high[1] if end == "top" else -low[1])
         return np.array(result)
 
@@ -155,7 +164,7 @@ def test_curls_vary_but_always_turn_their_own_way(definitions):
         turns = []
         for seed in range(40):
             for amount in vary.AMOUNTS.values():
-                drawn = varied("tengwar", name, definitions["tengwar"][name][0], seed, amount)
+                drawn = stroke_varied("tengwar", name, definitions["tengwar"][name][0], seed, amount)
                 turns += [direction * turning(stroke) for stroke in drawn]
         turns = np.array(turns)
         assert turns.min() > 0, name
@@ -188,5 +197,5 @@ def test_a_varied_glyph_stays_nearer_its_own_class_than_its_mirror_image(definit
     own = blurred(source(runes[name][0]).draw("runes", 2.5))
     other = blurred(source(runes[twin][0]).draw("runes", 2.5))
     for seed in range(10):
-        drawn = blurred(render.draw(varied("runes", name, runes[name][0], seed), "runes", 2.5))
+        drawn = blurred(render.draw(stroke_varied("runes", name, runes[name][0], seed), "runes", 2.5))
         assert (drawn * own).sum() > (drawn * other).sum(), (name, seed)
