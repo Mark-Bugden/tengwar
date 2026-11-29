@@ -32,6 +32,7 @@ Settled with Mark on 29 November 2026, after checking this plan against the site
 | Tengwar marks | All the marks the three modes use, not only the five vowel tehtar: also doubled vowel marks, a bar above for a nasal, and marks below. Step 1 fixed them at 16 marks in 6 positions, leaving out two rare marks (see below). |
 | Tengwar letters | 40: the 24 primary letters, 12 additional ones and 2 carriers, and the two letters Tolkien's English samples use for "the" and "of" (anto and ampa with a stem that runs both up and down). "of the" and "and" are read as a letter and a mark (step 1). |
 | Cirth | Every certh with an Erebor value, 62 in all, read with Erebor values only. Daeron or Moria values can be added later as tables, with no change to the network (step 1). |
+| Guide lines | The drawing board shows grey guide lines, like a school exercise book: four for Tengwar (the baseline, the top of the letter body, and lines for stems above and below), and two for runes. Each drawing's size and height are taken from the lines, not from its own ink, so a short stroke and a long one stay different (2026-11-29). |
 | When the guess updates | Live while the pen moves on the Glyph tab; when the pen lifts on the Word tab. |
 | Language | The demo and write-up are in English only, as for every project on the site. |
 | Visitor drawings | Not collected. The site's demos have no server, analytics or cookies. |
@@ -167,7 +168,7 @@ The Word tab adds a splitting step before the network. Everything after it is sh
 
 | Part | Choice |
 | --- | --- |
-| Input | 48×48 greyscale, redrawn from the strokes at a fixed line width, centred on the ink and scaled to a fixed box. Redrawing, rather than shrinking the board's image, keeps small marks visible |
+| Input | 48×48 greyscale, redrawn from the strokes at a fixed line width. The drawing's size and height come from the board's guide lines, so a short stroke and a long one stay different. Step 4 chooses how: either the input shows a fixed strip of the board between the lines, or it stays a close-up of the ink and the network also gets where the drawing starts and ends relative to the lines. Redrawing, rather than shrinking the board's image, keeps small marks visible and leaves the lines out |
 | Convolutions | Two 3×3 layers with 8 then 16 filters, each followed by ReLU and 2×2 max pooling |
 | Maps on screen | 8 maps of 46×46, then 16 maps of 21×21 |
 | Dense layer | One hidden layer of 64 units, fed by the 1,600 pooled values. Its size is set by the weight budget (see "Speed and size") |
@@ -333,7 +334,7 @@ The tables are in [`reference/`](../reference/README.md), whose README gives eac
   - Left out:
     - 32, which has no Erebor value.
     - 49, on which the sources disagree.
-    - 59, a short stem, which is the same image as 39 once scaled (see the risks).
+    - 59, a half-height stem, which looks the same as 39, a full-height one, when a drawing is sized by its own ink. It can come back once the board has guide lines (step 4).
     - The Book of Mazarbul's other signs (ll, "the", ai, au, ea and oa), which aren't in Appendix E and have no agreed code point.
   - Glaemscribe has no Erebor mode. Its English Cirth mode is based on the Daeron values and writes by sound.
 
@@ -345,6 +346,7 @@ The tables are in [`reference/`](../reference/README.md), whose README gives eac
   - Alcarin puts 12 extra glyphs at code points in the Cirth range, so never render Cirth with it.
   - Alcarin and Telcontar need a shaping engine to place marks, and Tengwar Formal CSUR and Telcontar have no doubled marks. Placing marks in code, as planned, avoids both: draw each doubled mark as a pair.
 - **Tengwar modes.** What the sources say about the three modes' values, for step 8, is in [`docs/tengwar-modes.md`](tengwar-modes.md).
+- **Guide lines.** The board will have guide lines (see "Decisions so far"), so each synthetic glyph keeps its place relative to the font's baseline and heights, rather than being centred on its ink. Fonts already place every glyph that way.
 
 ### 2. Glyph generator
 
@@ -362,7 +364,8 @@ The tables are in [`reference/`](../reference/README.md), whose README gives eac
 
 ### 4. Drawing board
 
-- [ ] Add preprocessing.
+- [ ] Add the guide lines to the board. They come before the collection mode, because Mark's drawings must be made on the same lines as visitors'.
+- [ ] Add preprocessing, taking each drawing's size and height from the lines. If a drawing strays far outside them, size it by its ink instead.
 - [ ] Add the collection mode.
 - [ ] Draw the hand-drawn set.
 - [ ] Measure the gap between synthetic data and handwriting.
@@ -420,7 +423,8 @@ The largest risk is the gap between synthetic training data and real handwriting
 | Marks are small; a dot below may be a pixel or two | They vanish at 48×48 | Redraw the input from strokes at a fixed line width; failing that, raise the input to 64×64 and store 8-bit weights |
 | Marks multiply the combinations | Hundreds of letter-and-mark pairs to cover | Generate every pair in code for training; test on a sample of pairs |
 | Marks overhang neighbouring letters; a bar above can span two | A mark is attached to the wrong letter on the Word tab | Attach by nearest centre and let the visitor tap to reassign |
-| Scaling each drawing to a fixed box loses its size | A short stem and a long stem become the same image: Tengwar's short and long carriers, if drawn as plain strokes | Certh 59, a short stem, is left out for this reason (step 1). For the carriers, rely on the long carrier's curved foot, or give the network the drawing's height on the board as an extra input (step 4) |
+| Sizing each drawing by its own ink loses its size | A short stem and a long stem become the same image: Tengwar's short and long carriers if drawn as plain strokes, and cirth 39 and 59 | Grey guide lines on the board give every drawing a fixed scale (Mark, 2026-11-29). If a drawing strays far outside them, size it by its ink, and rely on the long carrier's curved foot |
+| Framing the input by the guide lines leaves small letters few pixels | A short letter fills only part of the 48×48 input, so its marks may vanish | Keep the close-up of the ink and give the network the drawing's position relative to the lines instead; failing that, raise the input to 64×64 (step 4) |
 | English Tengwar mode has many special cases | That table takes longest | Publish with Quenya and Sindarin, and label English as partial |
 | The weights outgrow the budget | The bundle nears 2 MB | Keep the hidden layer small; store 8-bit weights |
 
