@@ -4,7 +4,7 @@ One browser demo that recognises hand-drawn Tengwar and both kinds of Tolkien's 
 
 The title and the slug, `tengwar`, are both open questions in the plan.
 
-**Status:** set up, as of November 2026. The demo is a stub, and nothing is trained yet. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
+**Status:** set up, as of November 2026. The demo is a stub. The rune network is trained on synthetic pictures, and the Tengwar network is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
 
 ## Repository layout
 
@@ -13,7 +13,7 @@ The title and the slug, `tengwar`, are both open questions in the plan.
 | [`demo/`](demo/) | The interactive demo for [mark-bugden.com](https://mark-bugden.com/), built with [demo-kit](https://github.com/Mark-Bugden/demo-kit). Its README explains how to run and build it. |
 | [`reference/`](reference/) | The hand-checked tables from step 1: the shapes each network learns, and the reading tables for The Hobbit's runes and the Erebor Cirth. Its README gives the sources. Also the board's guide lines, which the generator and the board share. |
 | [`strokes/`](strokes/) | Every class as pen strokes, traced from fonts, for the glyph generator. Its README says how they were made. |
-| [`src/tengwar/`](src/tengwar/) | Python: the glyph generator (step 2), and a loader for `reference/`. The networks' training and export come later. |
+| [`src/tengwar/`](src/tengwar/) | Python: the glyph generator (step 2), the networks' training and export (step 3), and a loader for `reference/`. |
 | [`tests/`](tests/) | Python tests. |
 | [`docs/`](docs/) | The plan, and notes on the Tengwar modes for step 8. |
 
@@ -25,6 +25,18 @@ The Python side uses [uv](https://docs.astral.sh/uv/):
 uv sync
 uv run pytest
 ```
+
+## Training the networks
+
+PyTorch is in an optional group, since CI doesn't train. The pictures are drawn from the fonts, so download them first:
+
+```sh
+uv sync --group model
+uv run python -m tengwar.fonts
+uv run python -m tengwar.train runes
+```
+
+It writes the training pictures, the network, its scores and its exported weights into `data/`, which git ignores.
 
 ## Fonts and tools
 
@@ -48,7 +60,7 @@ No font is committed. `uv run python -m tengwar.fonts` downloads them into `font
 - **Where marks go on letters** is read from the OpenType tables of Constructium, Alco Sans and Alcarin Tengwar when the pictures are made, and never committed.
 - **Glyph outlines in the demo.** The SIL Open Font License allows them if they ship with the font's copyright line and licence, so they come only from fonts under it. The GPL fonts' exception covers documents that embed the font, which a data file inside a program may not be, so they're for training images only.
 - **Fonts left out.** The other Tolkien fonts checked have no clear licence, or forbid changes or redistribution: Tengwar Annatar, Eldamar, Parmaite and Artano, Dan Smith's fonts (including Cirth Erebor), Code2000 and Everson Mono.
-- **Python tools** that make the data, installed by uv: [Pillow](https://python-pillow.github.io/) (MIT-CMU licence) draws the glyphs and pictures, [fontTools](https://github.com/fonttools/fonttools) (MIT) reads the fonts, [scikit-image](https://scikit-image.org/) (BSD 3-clause) thins glyphs to their centre lines, and [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/) (BSD 3-clause) do the arithmetic.
+- **Python tools** that make the data, installed by uv: [Pillow](https://python-pillow.github.io/) (MIT-CMU licence) draws the glyphs and pictures, [fontTools](https://github.com/fonttools/fonttools) (MIT) reads the fonts, [scikit-image](https://scikit-image.org/) (BSD 3-clause) thins glyphs to their centre lines, [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/) (BSD 3-clause) do the arithmetic, and [PyTorch](https://pytorch.org/) (BSD 3-clause) trains the networks.
 - **Glaemscribe** ([BenTalagan/glaemscribe](https://github.com/BenTalagan/glaemscribe)) is under the GNU AGPL 3 or later. Step 1 read its mode files to check the Tengwar marks. Later steps may run it to make test words, but none of it goes into the demo.
 
 ## Licence
