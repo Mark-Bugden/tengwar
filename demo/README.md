@@ -24,6 +24,7 @@ The files to edit:
 | File | What to change |
 | --- | --- |
 | `public/manifest.json` | The demo's metadata. |
-| `src/main.js` | Controls, drawing and the `mount()` call. |
-| `public/data/`, `public/model/` | Runtime files. |
-| `public/static.webp`, `thumb.webp`, `og.jpg` | Images. |
+| `src/main.js` | Controls, drawing and the `mount()` call. While the demo is a stub, it shows `static.webp` in the frame. |
+| `src/demo.css` | The demo's styles. Every selector goes through `[data-demo]`. |
+| `public/data/`, `public/model/` | Runtime files: the glyph outlines and the networks' weights, as JSON. |
+| `public/static.webp`, `thumb.webp`, `og.jpg` | Images. For now, a placeholder drawn in code. |
