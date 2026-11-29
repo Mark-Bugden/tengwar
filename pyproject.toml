@@ -1,0 +1,29 @@
+[project]
+name = "tengwar"
+version = "0.1.0"
+description = "The glyph generator and networks for the Reading the Runes demo: recognising hand-drawn Tengwar and Tolkien's runes."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Mark Bugden" }]
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "ruff>=0.17",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
