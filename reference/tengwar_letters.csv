@@ -1,0 +1,41 @@
+class,group,ftf,shape
+tinco,primary,U+E000,"stem down, one open bow on the right"
+parma,primary,U+E001,"stem down, one closed bow on the right"
+calma,primary,U+E002,"stem down, one open bow on the left"
+quesse,primary,U+E003,"stem down, one closed bow on the left"
+ando,primary,U+E004,"stem down, two open bows on the right"
+umbar,primary,U+E005,"stem down, two closed bows on the right"
+anga,primary,U+E006,"stem down, two open bows on the left"
+ungwe,primary,U+E007,"stem down, two closed bows on the left"
+thule,primary,U+E008,"stem up, one open bow on the right"
+formen,primary,U+E009,"stem up, one closed bow on the right"
+harma,primary,U+E00A,"stem up, one open bow on the left"
+hwesta,primary,U+E00B,"stem up, one closed bow on the left"
+anto,primary,U+E00C,"stem up, two open bows on the right"
+ampa,primary,U+E00D,"stem up, two closed bows on the right"
+anca,primary,U+E00E,"stem up, two open bows on the left"
+unque,primary,U+E00F,"stem up, two closed bows on the left"
+numen,primary,U+E010,"short stem, two open bows on the right"
+malta,primary,U+E011,"short stem, two closed bows on the right"
+noldo,primary,U+E012,"short stem, two open bows on the left"
+nwalme,primary,U+E013,"short stem, two closed bows on the left"
+ore,primary,U+E014,"short stem, one open bow on the right"
+vala,primary,U+E015,"short stem, one closed bow on the right"
+anna,primary,U+E016,"short stem, one open bow on the left"
+vilya,primary,U+E017,"short stem, one closed bow on the left"
+romen,additional,U+E020,a hook like a y that dips below the line
+arda,additional,U+E021,"as romen, with the hook closed into a loop"
+lambe,additional,U+E022,a flat top that curves down and back
+alda,additional,U+E023,"as lambe, with an inner hook"
+silme,additional,U+E024,"a curl like a 6, rising above the line"
+silme_nuquerna,additional,U+E025,"silme upside down, dipping below the line"
+esse,additional,U+E026,a double curl like an ɛ
+esse_nuquerna,additional,U+E027,esse upside down
+hyarmen,additional,U+E028,a tall λ
+hwesta_sindarinwa,additional,U+E029,"stem up, with a hooked foot (d-like)"
+yanta,additional,U+E02A,a short λ
+ure,additional,U+E02B,a loop like an o
+short_carrier,carrier,U+E02E,"a short stem, like a dotless i"
+long_carrier,carrier,U+E02C,"a long stem dipping below the line, like a dotless j"
+extended_anto,extended,U+E01C,"stem up and down, two open bows on the right"
+extended_ampa,extended,U+E01D,"stem up and down, two closed bows on the right"

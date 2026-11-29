@@ -29,7 +29,9 @@ Settled with Mark on 29 November 2026, after checking this plan against the site
 | Decision | Detail |
 | --- | --- |
 | Training data | Synthetic, generated from fonts and stroke definitions with augmentation. Mark draws a small hand-drawn set for fine-tuning and testing. |
-| Tengwar marks | All the marks the three modes use, not only the five vowel tehtar: also doubled vowel marks, a bar above for a nasal, and marks below. |
+| Tengwar marks | All the marks the three modes use, not only the five vowel tehtar: also doubled vowel marks, a bar above for a nasal, and marks below. Step 1 fixed them at 16 marks in 6 positions, leaving out two rare marks (see below). |
+| Tengwar letters | 40: the 24 primary letters, 12 additional ones and 2 carriers, and the two letters Tolkien's English samples use for "the" and "of" (anto and ampa with a stem that runs both up and down). "of the" and "and" are read as a letter and a mark (step 1). |
+| Cirth | Every certh with an Erebor value, 62 in all, read with Erebor values only. Daeron or Moria values can be added later as tables, with no change to the network (step 1). |
 | When the guess updates | Live while the pen moves on the Glyph tab; when the pen lifts on the Word tab. |
 | Language | The demo and write-up are in English only, as for every project on the site. |
 | Visitor drawings | Not collected. The site's demos have no server, analytics or cookies. |
@@ -125,7 +127,7 @@ No ready-made dataset exists for any of the three scripts, so the data is built 
 | --- | --- | --- |
 | Synthetic glyphs | Generated in code from fonts and stroke definitions, with tehtar and the other marks placed in code for Tengwar (see below) | All the training data except fine-tuning |
 | Hand-drawn glyphs | Drawn by Mark in the board's local collection mode | A small set: fine-tuning to close the gap between synthetic data and handwriting, and the test set, kept apart |
-| Synthetic words | Lay out words with [Glaemscribe](https://github.com/BenTalagan/glaemscribe), an open-source transcriber that handles Tengwar, Cirth and runes | Testing segmentation and the reading tables on the Word tab |
+| Synthetic words | Lay out words with [Glaemscribe](https://github.com/BenTalagan/glaemscribe), an open-source transcriber, for Quenya and Sindarin. It has no mode for The Hobbit's runes, the Erebor Cirth or spelling-based English, so those words are laid out from this repo's reading tables | Testing segmentation and the reading tables on the Word tab |
 
 **How the synthetic glyphs are made**, most important first. The aim is images that look like drawings on the demo's board, not like handwriting in general: every visitor draws with the same pen, and every drawing is cropped and centred the same way.
 
@@ -139,7 +141,7 @@ No ready-made dataset exists for any of the three scripts, so the data is built 
 
 - **Collection mode:** a local-only mode of the board, left out of the published bundle, that saves each drawing's strokes and label to a file. The public demo saves and sends nothing.
 - **Two sets, kept apart:** a fine-tuning set, and a test set the networks never train on.
-- **Test target:** about 5 drawings per class, which is about 650 drawings before shared rune shapes are merged, plus marks on a sample of Tengwar letters rather than on every letter. That measures overall accuracy to within about 2 to 3 percentage points either way. Accuracy per class, at 5 drawings each, is too rough to report.
+- **Test target:** about 5 drawings per class, which is about 540 drawings for the 68 rune shapes and 40 Tengwar letters, plus marks on a sample of Tengwar letters rather than on every letter. That measures overall accuracy to within about 2 to 3 percentage points either way. Accuracy per class, at 5 drawings each, is too rough to report.
 - **Fine-tuning set:** sized once step 4 shows how wide the gap is.
 - **What the score means:** accuracy on Mark's handwriting. The write-up and model card say so, since other people's drawings may be read worse.
 
@@ -147,13 +149,13 @@ No ready-made dataset exists for any of the three scripts, so the data is built 
 
 | Script | Classes | Notes |
 | --- | --- | --- |
-| Tengwar | 38 letters, and marks in several positions | 24 primary letters, 12 additional letters and 2 carriers. Marks: the five vowel tehtar (three dots, acute, single dot, right curl and left curl), doubled vowel marks, a bar above for a nasal, and marks below such as a dot and a bar. The full list for the three modes is fixed in step 1 |
-| Anglo-Saxon runes | About 31 | The futhorc Tolkien used has 31 distinct characters, some with variants ([UBC](https://faculty.arts.ubc.ca/sechard/492runes.htm)) |
-| Cirth | Up to about 60 | The full table is in Appendix E; the exact list is an open question below |
+| Tengwar | 40 letters, and 16 marks in 6 positions | 24 primary letters, 12 additional letters, 2 carriers, and the English shorthands for "the" and "of". Marks: ten above for vowels (the five vowel tehtar, two dots, a breve, and the doubled acute and curls), a bar above for a nasal, a hook above for a following w, a bar below, one or two dots below, and a hook for a following s |
+| Anglo-Saxon runes | 29 | The runes The Hobbit uses, including single runes for th, ng, ee, ea, st and eo |
+| Cirth | 62 | Every certh in Appendix E with an Erebor value |
 
-Classes are named by shape, not sound, because the sound depends on the script and mode. A shape that appears in both rune systems is one class.
+Classes are named by shape, not sound, because the sound depends on the script and mode. A shape that appears in both rune systems is one class. 25 of the 29 Hobbit runes have the shape of a certh, so the rune network has 68 classes. The lists, and why each choice was made, are in [`reference/`](../reference/README.md).
 
-**Fonts:** the Anglo-Saxon runes are in Unicode, so ordinary fonts can render them. Tengwar and Cirth have no standard Unicode encoding, as far as checked so far, and need dedicated fonts. Fonts are used only to make the training data and the clean glyphs. The demo cannot ship font files, so the clean glyph beside the visitor's drawing is stored as an outline in a data file, taken from a font whose licence allows it.
+**Fonts:** the Anglo-Saxon runes are in Unicode, so ordinary fonts can render them. Tengwar and Cirth have no standard Unicode encoding and need dedicated fonts. The free ones put them in Unicode's private use area: Tengwar in the Free Tengwar Font Project's layout, and Cirth in the ConScript Unicode Registry's. Fonts are used only to make the training data and the clean glyphs. The demo cannot ship font files, so the clean glyph beside the visitor's drawing is stored as an outline in a data file, taken from a font whose licence allows it.
 
 ## Networks
 
@@ -169,8 +171,8 @@ The Word tab adds a splitting step before the network. Everything after it is sh
 | Convolutions | Two 3×3 layers with 8 then 16 filters, each followed by ReLU and 2×2 max pooling |
 | Maps on screen | 8 maps of 46×46, then 16 maps of 21×21 |
 | Dense layer | One hidden layer of 64 units, fed by the 1,600 pooled values. Its size is set by the weight budget (see "Speed and size") |
-| Tengwar outputs | A letter head with 38 classes, and one head per mark position (such as above, bar above and below), each a softmax with a "none" class. A letter can carry several marks at once |
-| Rune outputs | One head with a class per distinct shape across both rune systems |
+| Tengwar outputs | A letter head with 40 classes, and one head for each of the 6 mark positions (above, bar above, hook above, bar below, below and hook), each a softmax with a "none" class. A letter can carry several marks at once |
+| Rune outputs | One head with a class per distinct shape across both rune systems: 68 |
 | Rune masking | Shapes outside the selected system are removed before the softmax |
 | Training | PyTorch, as in Judging the Journey |
 | Browser | Weights stored as 16-bit integers with one scale per matrix, in a JSON file, as in Judging the Journey. The forward pass is in JavaScript, with tests that it matches PyTorch |
@@ -226,7 +228,7 @@ For Quenya and Sindarin modes the "English equivalent" is the Latin-letter trans
 
 **Unused glyphs:** a glyph with no value under the current selection shows a visible "not used here" state.
 
-**Testing:** each table is checked against words transcribed by Glaemscribe, which runs in the opposite direction.
+**Testing:** the Quenya and Sindarin tables are checked against words transcribed by Glaemscribe, which runs in the opposite direction. Glaemscribe has no mode for The Hobbit's runes, the Erebor Cirth or spelling-based English, so those tables are checked against the sources listed in `reference/README.md`.
 
 **Build order for tables:** Anglo-Saxon runes, Cirth, Quenya, Sindarin, then English mode, from most to least regular.
 
@@ -304,16 +306,45 @@ Each step is a milestone. Tick its boxes as they are done, and record what was d
   - The bundle is 80.8 KB and passes `npx demo-kit validate dist/` with the tag check. It mounts with no console errors under `vite preview`, on a phone-sized window too, and embedded as the site embeds it, under `/demos/tengwar/` with `data-embedded`, in both themes.
 - [x] Add the release workflow.
   - `.github/workflows/demo.yml`, copied unchanged from zombie-outbreak's `main`. It is the same as soudai's.
-- [ ] Release a stub.
-  - Merging the step 0 PR releases `v0.1.0` with `demo-tengwar.zip`. Confirm it with `gh release view v0.1.0`, and tick this box in the next PR.
-  - Mark then adds the project to the site (see "Repo and site setup"). Its status is `stub`, so its page stays hidden.
+- [x] Release a stub.
+  - Merging the step 0 PR (#1) released `v0.1.0` with `demo-tengwar.zip` on 2026-11-29, and the Demo and Tests runs on `main` passed.
+  - Mark added the project to the site the same day (site PR #65), as `tengwar` in `data/projects.yaml`. Its status is `stub`, so its page stays hidden.
 
-### 1. Class lists and reading tables
+### 1. Class lists and reading tables (PR, 2026-11-29)
 
-- [ ] Fix the glyph list for each script.
-- [ ] Fix the full list of Tengwar marks.
-- [ ] Write the Anglo-Saxon rune table.
-- [ ] Write the Cirth table.
+The tables are in [`reference/`](../reference/README.md), whose README gives each choice and its sources, and `tests/test_reference.py` checks that they agree with each other. The facts come from secondary sources (Wikipedia, Everson and West's Unicode proposal, Lindberg, Björkman, Tolkien Gateway, Omniglot), not from Tolkien's books.
+
+- [x] Fix the glyph list for each script.
+  - **Runes: 68 shapes.** 25 of the 29 Hobbit runes have the shape of a certh. That was checked by drawing each rune beside its certh in four fonts. Only certh 39 (ᛁ, i) reads the same in both systems. Cirth are named by their Appendix E number (`certh_01`), with an `a` for the six second forms. The four runes with no certh twin are named after their Unicode characters (`rune_k`, `rune_yr`, `rune_stan`, `rune_eoh`).
+  - **Tengwar: 40 letters.** Mark chose on 2026-11-29 to add the letters for "the" and "of". Halla and osse are left out: no samples of halla are known, and osse appears once.
+  - **Code points.** Every free Tengwar font checked uses the Free Tengwar Font Project's layout, not the 1998 ConScript chart, which differs from U+E018 up. The Cirth fonts use the ConScript layout. All 66 cirth were checked against Wikipedia's image of each one.
+- [x] Fix the full list of Tengwar marks.
+  - 16 marks in 6 positions (Mark, 2026-11-29). Each position is one output head of the network. Left out: three dots below (one sample) and a short stroke below for a long vowel (modern use only).
+  - "of the" is extended ampa with a bar below, and "and" is ando with a bar above, so neither needs a class of its own.
+- [x] Write the Anglo-Saxon rune table.
+  - `reference/hobbit.csv`: 29 runes.
+    - q is written cw, and j and v share runes with i and u.
+    - x and z appear in no Hobbit text. The table follows Wikipedia and Lindberg: ᛉ and ᛣ.
+    - a is ᚫ. ᚪ, a near twin that one reading uses for the a of "last", is left out.
+    - ᛲ (sh) and ᛳ (oo), which Unicode added for Tolkien, come from a 1947 postcard, not The Hobbit.
+  - Glaemscribe has no mode for these runes. Its only futhorc mode is for Old English, and it reads several letters differently.
+- [x] Write the Cirth table.
+  - `reference/erebor.csv`: 62 cirth. Mark chose on 2026-11-29: every certh with an Erebor value, and Erebor values only. The values are Wikipedia's Mode of Erebor table, plus four cirth Wikipedia lists from the Book of Mazarbul (ou, eu, ee and oo).
+  - Left out:
+    - 32, which has no Erebor value.
+    - 49, on which the sources disagree.
+    - 59, a short stem, which is the same image as 39 once scaled (see the risks).
+    - The Book of Mazarbul's other signs (ll, "the", ai, au, ea and oa), which aren't in Appendix E and have no agreed code point.
+  - Glaemscribe has no Erebor mode. Its English Cirth mode is based on the Daeron values and writes by sound.
+
+**Found in step 1, for step 2:**
+
+- **Fonts.** The free fonts and their licences are in the README's "Fonts and tools". The SIL Open Font License allows rendering training images and storing glyph outlines as data, if the outlines ship with the font's copyright line and licence. Tengwar Telcontar and FreeMonoTengwar (GPL with a font exception) are for training images only. Constructium, Alco Sans and Fairfax HD are the only clearly free Cirth fonts. Shapes the cirth share with runes can also be rendered from the rune fonts, for more variety.
+- **Font quirks.**
+  - Constructium draws cirth 55a and 56a as wavy lines, where Wikipedia and Alco Sans draw a short straight stroke.
+  - Alcarin puts 12 extra glyphs at code points in the Cirth range, so never render Cirth with it.
+  - Alcarin and Telcontar need a shaping engine to place marks, and Tengwar Formal CSUR and Telcontar have no doubled marks. Placing marks in code, as planned, avoids both: draw each doubled mark as a pair.
+- **Tengwar modes.** What the sources say about the three modes' values, for step 8, is in [`docs/tengwar-modes.md`](tengwar-modes.md).
 
 ### 2. Glyph generator
 
@@ -389,6 +420,7 @@ The largest risk is the gap between synthetic training data and real handwriting
 | Marks are small; a dot below may be a pixel or two | They vanish at 48×48 | Redraw the input from strokes at a fixed line width; failing that, raise the input to 64×64 and store 8-bit weights |
 | Marks multiply the combinations | Hundreds of letter-and-mark pairs to cover | Generate every pair in code for training; test on a sample of pairs |
 | Marks overhang neighbouring letters; a bar above can span two | A mark is attached to the wrong letter on the Word tab | Attach by nearest centre and let the visitor tap to reassign |
+| Scaling each drawing to a fixed box loses its size | A short stem and a long stem become the same image: Tengwar's short and long carriers, if drawn as plain strokes | Certh 59, a short stem, is left out for this reason (step 1). For the carriers, rely on the long carrier's curved foot, or give the network the drawing's height on the board as an extra input (step 4) |
 | English Tengwar mode has many special cases | That table takes longest | Publish with Quenya and Sindarin, and label English as partial |
 | The weights outgrow the budget | The bundle nears 2 MB | Keep the hidden layer small; store 8-bit weights |
 
@@ -396,10 +428,10 @@ The largest risk is the gap between synthetic training data and real handwriting
 
 - [ ] Is "Reading the Runes" right as a title, given that Tengwar are not runes?
 - [ ] Are "Glyph" and "Word" the right tab names?
-- [ ] Which cirth to include: all of Appendix E, or only those used for English?
-- [ ] Erebor values only for Cirth, or the Daeron and Moria values as further selector options?
-- [ ] Which fonts to render from, and do their licences allow it, including storing outlines of their glyphs in the demo?
-- [ ] The full list of Tengwar marks in the three modes, including hooks for a following s (step 1).
+- [x] Which cirth to include: all of Appendix E, or only those used for English? Every certh with an Erebor value, 62 in all (Mark, 2026-11-29).
+- [x] Erebor values only for Cirth, or the Daeron and Moria values as further selector options? Erebor only (Mark, 2026-11-29). The other two can be added later as tables.
+- [x] Which fonts to render from, and do their licences allow it, including storing outlines of their glyphs in the demo? Fonts under the SIL Open Font License allow both, if the outlines ship with the font's copyright line and licence. There are free ones for all three scripts, listed in the README with their licences, and step 2 chooses among them (step 1).
+- [x] The full list of Tengwar marks in the three modes, including hooks for a following s (step 1). 16 marks in 6 positions, including the s-hook (Mark, 2026-11-29).
 - [ ] The slug: `tengwar` matches the folder, but the project covers runes too.
 - [ ] Which method draws the evidence overlay (step 6).
 - [x] Should visitors be able to contribute drawings, and where would those be stored? No (Mark, 2026-11-29): the site's demos have no server, analytics or cookies, so drawings come only from the local collection mode.
@@ -415,3 +447,4 @@ The largest risk is the gap between synthetic training data and real handwriting
 - [Tolkien Gateway: Runes](https://tolkiengateway.net/wiki/Runes)
 - [Wikipedia: Cirth](https://en.wikipedia.org/wiki/Cirth)
 - [UBC: Tolkien and Runes](https://faculty.arts.ubc.ca/sechard/492runes.htm)
+- The sources of the class lists and reading tables, in [`reference/README.md`](../reference/README.md#sources)
