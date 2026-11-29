@@ -1,0 +1,69 @@
+class,certh,cirth,runic,shape
+certh_01,1,U+E080,ᚹ,stem with a closed triangle at the top right
+certh_02,2,U+E081,ᚱ,"as 1, with a leg down to the right (R-like)"
+certh_03,3,U+E082,,mirror image of 1
+certh_04,4,U+E083,,mirror image of 2
+certh_05,5,U+E084,ᛳ,stem with a closed diamond on top
+certh_06,6,U+E085,ᛒ,stem with two closed triangles on the right (B-like)
+certh_07,7,U+E086,,mirror image of 6
+certh_08,8,U+E087,ᛚ,"stem with one branch from the top, down to the right"
+certh_09,9,U+E088,ᚫ,"as 8, with two parallel branches"
+certh_10,10,U+E089,,mirror image of 8
+certh_11,11,U+E08A,,mirror image of 9
+certh_12,12,U+E08B,ᛏ,stem with branches down both sides from the top (an arrow)
+certh_13,13,U+E08C,ᚳ,"stem with one branch from the middle, down to the right to the foot"
+certh_14,14,U+E08D,,"as 13, with two parallel branches"
+certh_15,15,U+E08E,,mirror image of 13
+certh_16,16,U+E08F,,mirror image of 14
+certh_17,17,U+E090,ᛣ,stem with branches down both sides from the middle to the foot
+certh_18,18,U+E091,,"stem with one branch from the middle, up to the right"
+certh_19,19,U+E092,ᚠ,"as 18, with two parallel branches"
+certh_20,20,U+E093,,mirror image of 18
+certh_21,21,U+E094,,mirror image of 19
+certh_22,22,U+E095,ᛉ,stem with branches up both sides from the middle
+certh_23,23,U+E096,,stem with a bent branch at the top right
+certh_24,24,U+E097,ᚩ,"as 23, with two bent branches"
+certh_25,25,U+E098,,mirror image of 23
+certh_26,26,U+E099,,mirror image of 24
+certh_27,27,U+E09A,ᛠ,stem with bent branches at the top on both sides
+certh_28,28,U+E09B,ᛈ,stem with bent branches at the top right and the foot right
+certh_29,29,U+E09C,,stem with branches up and down to the right from the middle (K-like)
+certh_30,30,U+E09D,,mirror image of 29
+certh_31,31,U+E09E,,stem crossed by a short stroke rising to the right
+certh_32,32,U+E09F,ᚾ,stem crossed by a short stroke falling to the right
+certh_33,33,U+E0A0,,stem crossed by an X
+certh_34,34,U+E0A1,,two strokes meeting at a point on the right (>)
+certh_35,35,U+E0A2,,mirror image of 34 (<)
+certh_36,36,U+E0A3,ᚷ,X
+certh_37,37,U+E0A4,,"two Xs, one above the other"
+certh_38,38,U+E0A5,ᛞ,two stems joined by an X (a bowtie)
+certh_38a,38a,U+E0A6,ᛗ,two stems joined by an X in their upper half
+certh_39,39,U+E0A7,ᛁ,a single stem
+certh_40,40,U+E0A8,ᛋ,an И with a short left side
+certh_41,41,U+E0A9,ᛲ,mirror image of 40
+certh_42,42,U+E0AA,ᛟ,diamond on crossed legs
+certh_43,43,U+E0AB,ᛝ,diamond with crossed legs above and below
+certh_44,44,U+E0AC,,diamond on a short stem
+certh_45,45,U+E0AD,,"as 42, with a short stem between the legs"
+certh_45a,45a,U+E0AE,,"as 42, with a stem through the diamond"
+certh_46,46,U+E0AF,,two stems joined by one diagonal
+certh_47,47,U+E0B0,ᚻ,"as 46, with two parallel diagonals"
+certh_48,48,U+E0B1,ᚢ,two stems joined at the top (Π)
+certh_50,50,U+E0B3,,Λ
+certh_51,51,U+E0B4,,two Λs run together
+certh_51a,51a,U+E0B5,ᛖ,M: two stems joined by a V
+certh_52,52,U+E0B6,,Λ with a stem inside from the top
+certh_52a,52a,U+E0B7,,Λ with a short stem inside at the foot
+certh_53,53,U+E0B8,,Y
+certh_54,54,U+E0B9,,stem forking into two legs (⅄)
+certh_55,55,U+E0BA,,stem with a short bent branch on the right of its middle
+certh_55a,55a,U+E0BB,,"the branch of 55 alone, a short bent stroke"
+certh_56,56,U+E0BC,,mirror image of 55
+certh_56a,56a,U+E0BD,,mirror image of 55a
+certh_57,57,U+E0BE,ᚦ,stem with a closed triangle at the middle right
+certh_58,58,U+E0BF,,mirror image of 57
+certh_60,60,U+E0C1,,"stem with a hook to the left at the top and a foot to the right"
+rune_k,,,ᛱ,"stem with a branch from the middle that goes out to the right, then straight down"
+rune_yr,,,ᚣ,two stems joined at the top (as 48) with a short stem inside
+rune_stan,,,ᛥ,"as 38, closed at the top and the foot (a box crossed by an X)"
+rune_eoh,,,ᛇ,stem with a hook to the right at the top and to the left at the foot

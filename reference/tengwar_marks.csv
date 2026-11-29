@@ -1,0 +1,17 @@
+class,position,ftf,shape,note
+three_dots,above,U+E040,"three dots in a triangle, or a circumflex when written quickly",
+acute,above,U+E046,a short stroke slanting up to the right,
+dot,above,U+E044,a dot,
+right_curl,above,U+E04A,"a short stroke rising to the right, with its top curled over to the right","Sources disagree on which curl is called left or right, so the names follow the Free Tengwar Font Project"
+left_curl,above,U+E04C,"a short stroke rising to the right, with its top curled back to the left",
+two_dots,above,U+E042,two dots side by side,
+breve,above,U+E053,a small v-shaped cup (˘),
+double_acute,above,U+E048,two acutes side by side,"Some fonts lack the doubled marks, so they are drawn as two single marks"
+double_right_curl,above,U+E04E,two right curls side by side,
+double_left_curl,above,U+E04F,two left curls side by side,
+bar_above,bar_above,U+E050,"a straight bar, or a tilde",
+hook_above,hook_above,U+E052,"a short bar with its right end turned down, or a small wave",
+bar_below,bar_below,U+E051,"a straight bar, or a wavy line",
+dot_below,below,U+E045,a dot,
+two_dots_below,below,U+E043,two dots side by side,
+hook,hook,U+E058 U+E059,"a hook hanging from the letter's bow, which may loop or cross itself",U+E059 is the form for letters whose bow faces left
