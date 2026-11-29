@@ -45,7 +45,7 @@ The Cirth with the values the Dwarves of Erebor used for the languages of Men: t
 - **Left out:**
   - **32** has no Erebor value. It stays a class because it is The Hobbit's n.
   - **49** is long a in some sources and unused in Erebor in others.
-  - **59**, "+h", is a short stem. Once a drawing is centred and scaled to a fixed box, it is the same image as 39, a long stem (see the plan's risks).
+  - **59**, "+h", is a half-height stem. Sized by its own ink, a drawing of it is the same image as 39, a full-height one. The guide lines planned for the board (step 4 of the plan) keep the two apart, so 59 can come back then.
   - **The other Book of Mazarbul signs**, for ll, "the", ai, au, ea and oa, aren't in Appendix E's table, and the sources give them no agreed code point.
 
 ## tengwar_letters.csv
