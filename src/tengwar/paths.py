@@ -4,4 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-REFERENCE = ROOT / "reference"  # the hand-checked class lists and reading tables: committed
+REFERENCE = ROOT / "reference"  # the hand-checked class lists, reading tables and guide lines: committed
+STROKES = ROOT / "strokes"  # the stroke definitions traced from fonts: committed
+FONTS = ROOT / "fonts"  # the downloaded fonts: ignored by git, made by `python -m tengwar.fonts`
+SAMPLES = ROOT / "data" / "samples"  # sample sheets for checking by eye: ignored by git

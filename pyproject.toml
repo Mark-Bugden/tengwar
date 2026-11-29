@@ -6,7 +6,12 @@ readme = "README.md"
 license = "MIT"
 authors = [{ name = "Mark Bugden" }]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fonttools>=4.69.1",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "scikit-image>=0.26.0",
+]
 
 [dependency-groups]
 dev = [

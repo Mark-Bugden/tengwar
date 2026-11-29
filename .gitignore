@@ -11,3 +11,8 @@ __pycache__/
 
 # Environment
 .env
+
+# Made by the pipeline: the downloaded fonts, and generated images such as the sample sheets.
+# Anchored, so that demo/public/data/ stays tracked.
+/fonts/
+/data/
