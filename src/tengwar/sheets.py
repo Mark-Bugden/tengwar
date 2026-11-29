@@ -4,9 +4,12 @@
 
 - tracing-runes.png, tracing-tengwar.png: the traced strokes drawn over each font glyph, one colour per
   stroke, on the guide lines, to check the tracing.
-- samples-runes.png, samples-tengwar.png: one row per class, with the clean font glyph and then the
-  generated samples, each at the network's real 48×48 size and enlarged with the pixels visible.
+- samples-runes.png, samples-tengwar.png: one row per class, with the clean font glyph and then eight
+  random samples, each at the network's real 48×48 size and enlarged with the pixels visible. Each sample
+  is one of the class's sources, named under it, with its strokes varied.
 - lookalikes.png: the same for pairs of classes that differ by a mirror, a stroke or a size.
+- amounts.png: some classes varied by the low, medium and high amounts side by side. Each group of three
+  columns shows the same three drawings, varied more or less.
 
 The guide lines are drawn faintly behind each picture; the network never sees them. The random seed is
 fixed, so each run draws the same samples, and sheets from before and after a change can be compared.
@@ -17,7 +20,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from . import generate, guides, paths, reference, render, strokes
+from . import generate, guides, paths, reference, render, strokes, vary
 from .fonts import FONTS
 
 INK = (20, 20, 20)
@@ -160,22 +163,32 @@ def notes(script):
     return {row["class"]: row for row in rows}
 
 
-def sample_row(name, script, count=8):
-    """A class's row: its name, the clean font glyph, then up to `count` generated samples."""
+def clean_cell(name, script):
+    """The class's font glyph, filled, from the font its stroke definition is traced from."""
     variant = strokes.load(script)[name][0]
     font, lines = font_lines_for(variant, script)
     point = strokes.codepoint(variant["char"])
     clean, _ = render.draw_font(font, point, lines, script, stretch=not strokes.is_mark(point))
-    cells = [sample_cell(clean, script, f"font glyph: {variant['font']}")]
-    pen = generate.pen(script)
-    for source in generate.sources(script, name)[:count]:
-        cells.append(sample_cell(source.draw(script, pen), script, source.label))
+    return sample_cell(clean, script, f"font glyph: {variant['font']}")
+
+
+def row_of(name, script, cells, x0=190):
     height = cells[0].height
-    row = Image.new("RGB", (190 + (count + 1) * (cells[0].width + 10), height + 8), PAPER)
+    row = Image.new("RGB", (x0 + len(cells) * (cells[0].width + 10), height + 8), PAPER)
     row.paste(label_cell(name, script, height), (0, 4))
     for i, cell in enumerate(cells):
-        row.paste(cell, (190 + i * (cell.width + 10), 4))
+        row.paste(cell, (x0 + i * (cell.width + 10), 4))
     return row
+
+
+def sample_row(name, script, count=8):
+    """A class's row: its name, the clean font glyph, then `count` random samples, the same each run."""
+    rng = generate.random(script, name)
+    cells = [clean_cell(name, script)]
+    for _ in range(count):
+        ink, source = generate.sample(script, name, rng)
+        cells.append(sample_cell(ink, script, source.label))
+    return row_of(name, script, cells)
 
 
 def stack(rows, gaps=None):
@@ -224,6 +237,56 @@ def lookalikes_sheet():
     return stack(rows, gaps)
 
 
+# Classes for the amounts sheet: a join of each kind, curves, a closed loop, a crossing, the height pairs'
+# letters, and the curls and other marks.
+AMOUNT_CLASSES = [
+    ("runes", "certh_01"),
+    ("runes", "certh_13"),
+    ("runes", "certh_33"),
+    ("runes", "certh_37"),
+    ("runes", "certh_44"),
+    ("runes", "certh_48"),
+    ("tengwar", "tinco"),
+    ("tengwar", "parma"),
+    ("tengwar", "ando"),
+    ("tengwar", "vala"),
+    ("tengwar", "formen"),
+    ("tengwar", "romen"),
+    ("tengwar", "silme"),
+    ("tengwar", "ure"),
+    ("tengwar", "yanta"),
+    ("tengwar", "hyarmen"),
+    ("tengwar", "right_curl"),
+    ("tengwar", "left_curl"),
+    ("tengwar", "double_right_curl"),
+    ("tengwar", "breve"),
+]
+
+
+def amounts_sheet(count=3):
+    """Each class varied by each amount, the same `count` drawings in each group of columns."""
+    rows = []
+    for script, name in AMOUNT_CLASSES:
+        cells = []
+        for amount in vary.AMOUNTS.values():
+            for column in range(count):
+                ink, source = generate.sample(script, name, generate.random(script, name, column), amount)
+                cells.append(sample_cell(ink, script, source.label))
+        rows.append(row_of(name, script, cells))
+    width = rows[0].width
+    header = Image.new("RGB", (width, 30), PAPER)
+    draw = ImageDraw.Draw(header)
+    group = count * (cells[0].width + 10)
+    for i, (label, amount) in enumerate(vary.AMOUNTS.items()):
+        draw.text(
+            (190 + i * group + 4, 6),
+            f"{label.capitalize()} (amount {amount:g})",
+            fill=INK,
+            font=label_font(16),
+        )
+    return stack([header, *rows], [6] + [2] * len(rows))
+
+
 def main():
     paths.SAMPLES.mkdir(parents=True, exist_ok=True)
     sheets = {}
@@ -234,9 +297,10 @@ def main():
         out = paths.SAMPLES / f"{name}.png"
         make(name.split("-")[1]).save(out)
         print(f"wrote {out.relative_to(paths.ROOT)}")
-    out = paths.SAMPLES / "lookalikes.png"
-    lookalikes_sheet().save(out)
-    print(f"wrote {out.relative_to(paths.ROOT)}")
+    for name, make in (("lookalikes", lookalikes_sheet), ("amounts", amounts_sheet)):
+        out = paths.SAMPLES / f"{name}.png"
+        make().save(out)
+        print(f"wrote {out.relative_to(paths.ROOT)}")
     return 0
 
 

@@ -8,16 +8,24 @@ A class's pictures come from two kinds of source:
   board's even line. These traces are made when the pictures are, and never kept, so the GPL fonts, which
   are for training pictures only, add nothing to the repository.
 
-Every source is placed on the board's guide lines by its own font's lines (see guides.py).
+Every source is placed on the board's guide lines by its own font's lines (see guides.py). A picture is
+one source chosen at random, its strokes varied at random (see vary.py), drawn with the pen.
 """
 
+import zlib
 from dataclasses import dataclass
 from functools import cache
 
-from . import guides, reference, render, strokes
+import numpy as np
+
+from . import guides, reference, render, strokes, vary
 from .fonts import FONTS
 
 SEED = 20261129
+
+# How much each picture's strokes are varied: Mark chose the medium amount on 2026-11-29, from the low,
+# medium and high amounts side by side on the amounts sheet.
+AMOUNT = vary.AMOUNTS["medium"]
 
 # The fonts pen matching draws from, with where each keeps its runes: "cirth" for the ConScript Cirth
 # code points, "runic" for Unicode's. Alco Sans's runes are Noto Sans Runic's, so they are left out.
@@ -41,11 +49,21 @@ TENGWAR_FONTS = [
 # straight stroke, and Tengwar Telcontar draws each mark on a dotted circle. Mark chose on 2026-11-29 to
 # leave out Tengwar Formal CSUR's breve, which is nearly flat where a breve should be clearly curved, and
 # FreeMonoTengwar's arda, whose trace misses the top of its loop, which the fit check can't see.
+#
+# On the samples sheet of stroke variation (2026-11-29), Mark found more to leave out: Alco Sans's certh 2,
+# whose triangle doesn't close on the stem, as the font draws it; Noto Sans Runic's certh 6, whose trace
+# joins the two triangles away from the stem, where the font's bold ink is thick; and BabelStone Runic's and
+# Noto Sans Runic's certh 19, whose curved branches, straightened, are bent like certh 24's, where a writer
+# draws a straight line.
 SKIP = {
     ("Constructium", "certh_55a"),
     ("Constructium", "certh_56a"),
     ("Tengwar Formal CSUR", "breve"),
     ("FreeMonoTengwar", "arda"),
+    ("Alco Sans", "certh_02"),
+    ("Noto Sans Runic", "certh_06"),
+    ("BabelStone Runic", "certh_19"),
+    ("Noto Sans Runic", "certh_19"),
     *(("Tengwar Telcontar", row["class"]) for row in reference.tengwar_marks()),
 }
 
@@ -78,6 +96,9 @@ def pen_matched(font_name, point, script, encoding=None):
     traced, (coverage, on_ink) = strokes.trace_glyph(font_name, point, script, encoding, with_fit=True)
     if coverage < COVERAGE or on_ink < ON_INK:
         return None, (coverage, on_ink)
+    # A stroke of two points in the same place is a fault of the trace, not a dot, which is one point. It
+    # hides in the ink until stroke variation leaves a gap beside it (FreeMonoTengwar's romen and hyarmen).
+    traced = [stroke for stroke in traced if len(stroke) == 1 or len({tuple(p) for p in stroke}) > 1]
     return freeze(traced), (coverage, on_ink)
 
 
@@ -145,6 +166,34 @@ def pair_like(single, definition):
 
 def classes(script):
     return list(strokes.load(script))
+
+
+# The curls, and which way each turns as it rises: a right curl clockwise, a left curl anticlockwise.
+CURLS = {"right_curl": -1, "double_right_curl": -1, "left_curl": 1, "double_left_curl": 1}
+
+
+def is_mark(script, name):
+    return script == "tengwar" and name in {row["class"] for row in reference.tengwar_marks()}
+
+
+def random(*keys):
+    """A random number generator seeded by SEED and `keys`, such as a class's name, so each run draws the
+    same pictures."""
+    return np.random.default_rng([SEED, *(zlib.crc32(str(key).encode()) for key in keys)])
+
+
+def varied(source, script, name, rng, amount=AMOUNT):
+    """A source's strokes, varied at random."""
+    curl = CURLS.get(name, 0)
+    return vary.vary(source.strokes, script, rng, amount, on_lines=not is_mark(script, name), curl=curl)
+
+
+def sample(script, name, rng, amount=AMOUNT):
+    """One picture of a class: a source chosen at random, its strokes varied, drawn with the pen. Returns
+    the picture and the source."""
+    options = sources(script, name)
+    source = options[rng.integers(len(options))]
+    return render.draw(varied(source, script, name, rng, amount), script, pen(script)), source
 
 
 def pen(script):
