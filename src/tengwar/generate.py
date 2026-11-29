@@ -9,7 +9,8 @@ A class's pictures come from two kinds of source:
   are for training pictures only, add nothing to the repository.
 
 Every source is placed on the board's guide lines by its own font's lines (see guides.py). A picture is
-one source chosen at random, its strokes varied at random (see vary.py), drawn with the pen.
+one source chosen at random, its strokes varied and then warped at random (see vary.py and warp.py),
+drawn with the pen.
 """
 
 import zlib
@@ -18,7 +19,7 @@ from functools import cache
 
 import numpy as np
 
-from . import guides, reference, render, strokes, vary
+from . import guides, reference, render, strokes, vary, warp
 from .fonts import FONTS
 
 SEED = 20261129
@@ -183,14 +184,15 @@ def random(*keys):
 
 
 def varied(source, script, name, rng, amount=AMOUNT):
-    """A source's strokes, varied at random."""
-    curl = CURLS.get(name, 0)
-    return vary.vary(source.strokes, script, rng, amount, on_lines=not is_mark(script, name), curl=curl)
+    """A source's strokes, varied and then warped at random."""
+    on_lines = not is_mark(script, name)
+    drawn = vary.vary(source.strokes, script, rng, amount, on_lines=on_lines, curl=CURLS.get(name, 0))
+    return warp.warp(drawn, script, rng, amount, on_lines=on_lines)
 
 
 def sample(script, name, rng, amount=AMOUNT):
-    """One picture of a class: a source chosen at random, its strokes varied, drawn with the pen. Returns
-    the picture and the source."""
+    """One picture of a class: a source chosen at random, its strokes varied and warped, drawn with the pen.
+    Returns the picture and the source."""
     options = sources(script, name)
     source = options[rng.integers(len(options))]
     return render.draw(varied(source, script, name, rng, amount), script, pen(script)), source

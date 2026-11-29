@@ -6,10 +6,10 @@
   stroke, on the guide lines, to check the tracing.
 - samples-runes.png, samples-tengwar.png: one row per class, with the clean font glyph and then eight
   random samples, each at the network's real 48×48 size and enlarged with the pixels visible. Each sample
-  is one of the class's sources, named under it, with its strokes varied.
+  is one of the class's sources, named under it, with its strokes varied and warped.
 - lookalikes.png: the same for pairs of classes that differ by a mirror, a stroke or a size.
 - amounts.png: some classes varied by the low, medium and high amounts side by side. Each group of three
-  columns shows the same three drawings, varied more or less.
+  columns shows the same three drawings, varied and warped more or less.
 
 The guide lines are drawn faintly behind each picture; the network never sees them. The random seed is
 fixed, so each run draws the same samples, and sheets from before and after a change can be compared.
