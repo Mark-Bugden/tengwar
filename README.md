@@ -36,15 +36,16 @@ No font is committed. `uv run python -m tengwar.fonts` downloads them into `font
 | --- | --- | --- | --- | --- | --- |
 | Noto Sans Runic | 2.002 | Runes | SIL Open Font License 1.1 | Stroke definitions of four runes; training pictures | [notofonts/runic](https://github.com/notofonts/runic) |
 | BabelStone Runic | 7.004 | Runes | SIL Open Font License 1.1; "BabelStone" is a Reserved Font Name | Training pictures | [babelstone.co.uk](https://babelstone.co.uk/Fonts/Runic.html) |
-| Constructium | 2026.09.21 | Tengwar, Cirth | SIL Open Font License 1.1 | Most stroke definitions; training pictures | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
-| Alco Sans | 2026.09.21 | Runes, Tengwar, Cirth | SIL Open Font License 1.1 | Stroke definitions of cirth 55a and 56a; training pictures | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
-| Alcarin Tengwar | 0.83 | Tengwar | SIL Open Font License 1.1; "Alcarin" is a Reserved Font Name | Training pictures | [Tosche/Alcarin-Tengwar](https://github.com/Tosche/Alcarin-Tengwar) |
+| Constructium | 2026.09.21 | Tengwar, Cirth | SIL Open Font License 1.1 | Most stroke definitions; training pictures; where marks go on letters | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
+| Alco Sans | 2026.09.21 | Runes, Tengwar, Cirth | SIL Open Font License 1.1 | Stroke definitions of cirth 55a and 56a; training pictures; where marks go on letters | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
+| Alcarin Tengwar | 0.83 | Tengwar | SIL Open Font License 1.1; "Alcarin" is a Reserved Font Name | Training pictures; where marks go on letters | [Tosche/Alcarin-Tengwar](https://github.com/Tosche/Alcarin-Tengwar) |
 | Tengwar Formal CSUR | 1.1 | Tengwar | SIL Open Font License 1.1; "Tengwar Formal" is a Reserved Font Name | Training pictures | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
 | Tengwar Telcontar | 0.08 | Tengwar | GPL 3 or later, with a font exception | Training pictures | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
 | FreeMonoTengwar | 2013-07-21 | Tengwar, runes | GPL 3 or later, with a font exception | Training pictures | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
 
 - **Stroke definitions** ([`strokes/`](strokes/)) are traced from fonts under the SIL Open Font License, and keep the fonts' copyright lines and licence.
 - **Training pictures** come from the stroke definitions, and from every font's glyphs thinned to their centre lines and redrawn with the board's pen. Those traces are made when the pictures are, and never committed.
+- **Where marks go on letters** is read from the OpenType tables of Constructium, Alco Sans and Alcarin Tengwar when the pictures are made, and never committed.
 - **Glyph outlines in the demo.** The SIL Open Font License allows them if they ship with the font's copyright line and licence, so they come only from fonts under it. The GPL fonts' exception covers documents that embed the font, which a data file inside a program may not be, so they're for training images only.
 - **Fonts left out.** The other Tolkien fonts checked have no clear licence, or forbid changes or redistribution: Tengwar Annatar, Eldamar, Parmaite and Artano, Dan Smith's fonts (including Cirth Erebor), Code2000 and Everson Mono.
 - **Python tools** that make the data, installed by uv: [Pillow](https://python-pillow.github.io/) (MIT-CMU licence) draws the glyphs and pictures, [fontTools](https://github.com/fonttools/fonttools) (MIT) reads the fonts, [scikit-image](https://scikit-image.org/) (BSD 3-clause) thins glyphs to their centre lines, and [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/) (BSD 3-clause) do the arithmetic.
