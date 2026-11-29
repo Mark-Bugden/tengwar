@@ -41,8 +41,11 @@ def ignored(relative):
     return result.returncode == 0
 
 
-@pytest.mark.parametrize("path", [".env", ".venv/", "demo/node_modules/", "demo/dist/"])
-def test_secrets_and_build_output_are_ignored(path):
+@pytest.mark.parametrize(
+    "path",
+    [".env", ".venv/", "demo/node_modules/", "demo/dist/", "fonts/Constructium.ttf", "data/samples/x.png"],
+)
+def test_secrets_build_output_fonts_and_generated_images_are_ignored(path):
     assert ignored(path)
 
 
@@ -55,6 +58,9 @@ def test_secrets_and_build_output_are_ignored(path):
         "demo/public/manifest.json",
         "demo/public/model/weights.json",
         "demo/public/data/outlines.json",
+        "reference/guide_lines.json",
+        "strokes/runes.json",
+        "strokes/tengwar.json",
     ],
 )
 def test_lockfiles_and_the_demos_runtime_files_are_tracked(path):

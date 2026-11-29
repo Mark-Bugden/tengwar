@@ -10,6 +10,8 @@ The hand-checked tables from step 1 of the plan: the shapes the two networks lea
 | [`tengwar_letters.csv`](tengwar_letters.csv) | letter the Tengwar network learns (40) | class, group, code point, shape |
 | [`tengwar_marks.csv`](tengwar_marks.csv) | mark the Tengwar network learns (16) | class, position, code point(s), shape, note |
 
+[`guide_lines.json`](guide_lines.json) holds the board's guide lines, from step 2 (see "Guide lines" below).
+
 A class is one shape a network can answer with. Classes are named by shape, not by sound, because the sound depends on the script and mode.
 
 ## runes.csv
@@ -72,6 +74,17 @@ The marks written above or below a letter, or joined to it. Each **position** is
 Their readings differ between the modes, and come with the mode tables in step 8. Mark chose these 16 marks on 2026-11-29. Two rarer marks are left out: three dots below (one sample, a variant of two dots below) and a short stroke below for a long vowel (modern use only).
 
 The Free Tengwar Font Project treats the doubled marks as two single marks, and Tengwar Formal CSUR and Tengwar Telcontar have no glyphs for them, so step 2's generator should draw each as a pair.
+
+## Guide lines
+
+The board shows grey guide lines, like a school exercise book, and each drawing's size and height are taken from them (plan, "Decisions so far"). The glyph generator places its glyphs on the same lines, and the board in step 4 must draw them where this file says.
+
+- **`lines`**: two for runes (the foot and the top of a rune) and four for Tengwar (the descender line, the baseline, the top of the letter body and the ascender line). Heights are in units of the rune's height or of the letter body's height, with y up from the baseline.
+- **`frame`**: the strip of the board, bottom to top, that the network's picture shows. Across, the picture keeps the same scale, centred on the drawing.
+- **`size`**: the picture's size in pixels, 48 by 48.
+- **`pen`**: the width in pixels, of the 48, of the even line the picture is redrawn with.
+
+Mark chose the Tengwar lines' spacing on 2026-11-29: stems run 0.75 of the letter body's height above and below it. Each frame reaches 0.2 beyond the outer lines for Tengwar, and 0.15 for runes. He chose the pen's width, 2.5 pixels, the same day.
 
 ## Sources
 

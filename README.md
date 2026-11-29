@@ -11,8 +11,9 @@ The title and the slug, `tengwar`, are both open questions in the plan.
 | Path | What it is |
 | --- | --- |
 | [`demo/`](demo/) | The interactive demo for [mark-bugden.com](https://mark-bugden.com/), built with [demo-kit](https://github.com/Mark-Bugden/demo-kit). Its README explains how to run and build it. |
-| [`reference/`](reference/) | The hand-checked tables from step 1: the shapes each network learns, and the reading tables for The Hobbit's runes and the Erebor Cirth. Its README gives the sources. |
-| [`src/tengwar/`](src/tengwar/) | Python: so far, a loader for `reference/`. The glyph generator, and the networks' training and export, come from step 2 of the plan. |
+| [`reference/`](reference/) | The hand-checked tables from step 1: the shapes each network learns, and the reading tables for The Hobbit's runes and the Erebor Cirth. Its README gives the sources. Also the board's guide lines, which the generator and the board share. |
+| [`strokes/`](strokes/) | Every class as pen strokes, traced from fonts, for the glyph generator. Its README says how they were made. |
+| [`src/tengwar/`](src/tengwar/) | Python: the glyph generator (step 2), and a loader for `reference/`. The networks' training and export come later. |
 | [`tests/`](tests/) | Python tests. |
 | [`docs/`](docs/) | The plan, and notes on the Tengwar modes for step 8. |
 
@@ -27,25 +28,28 @@ uv run pytest
 
 ## Fonts and tools
 
-Every font and tool used to make the training data or the demo's glyph outlines goes here, with its licence and where to get it. No font is committed, and nothing is made from one yet.
+Every font and tool used to make the training data or the demo's glyph outlines goes here, with its licence and where to get it.
 
-Step 1 used these fonts only to draw shapes side by side, to check the tables in [`reference/`](reference/). They're the candidates for step 2. Every one allows redistribution.
+No font is committed. `uv run python -m tengwar.fonts` downloads them into `fonts/`, which git ignores, from the pinned addresses in [`src/tengwar/fonts.py`](src/tengwar/fonts.py), and checks each file against its recorded SHA-256 hash. Every one allows redistribution.
 
-| Font | Scripts | Licence | Where |
-| --- | --- | --- | --- |
-| Noto Sans Runic | Runes | SIL Open Font License 1.1 | [notofonts/runic](https://github.com/notofonts/runic) |
-| BabelStone Runic | Runes | SIL Open Font License 1.1; "BabelStone" is a Reserved Font Name | [babelstone.co.uk](https://babelstone.co.uk/Fonts/Runic.html) |
-| Constructium | Tengwar, Cirth | SIL Open Font License 1.1 | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
-| Alco Sans | Runes, Tengwar, Cirth | SIL Open Font License 1.1 | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
-| Alcarin Tengwar | Tengwar | SIL Open Font License 1.1; "Alcarin" is a Reserved Font Name | [Tosche/Alcarin-Tengwar](https://github.com/Tosche/Alcarin-Tengwar) |
-| Tengwar Formal CSUR | Tengwar | SIL Open Font License 1.1; "Tengwar Formal" is a Reserved Font Name | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
-| Tengwar Telcontar | Tengwar | GPL 3 or later, with a font exception | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
-| FreeMonoTengwar | Tengwar | GPL 3 or later, with a font exception | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
+| Font | Version | Scripts | Licence | Used for | Where |
+| --- | --- | --- | --- | --- | --- |
+| Noto Sans Runic | 2.002 | Runes | SIL Open Font License 1.1 | Stroke definitions of four runes; training pictures | [notofonts/runic](https://github.com/notofonts/runic) |
+| BabelStone Runic | 7.004 | Runes | SIL Open Font License 1.1; "BabelStone" is a Reserved Font Name | Training pictures | [babelstone.co.uk](https://babelstone.co.uk/Fonts/Runic.html) |
+| Constructium | 2026.09.21 | Tengwar, Cirth | SIL Open Font License 1.1 | Most stroke definitions; training pictures | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
+| Alco Sans | 2026.09.21 | Runes, Tengwar, Cirth | SIL Open Font License 1.1 | Stroke definitions of cirth 55a and 56a; training pictures | [kreativekorp/open-relay](https://github.com/kreativekorp/open-relay) |
+| Alcarin Tengwar | 0.83 | Tengwar | SIL Open Font License 1.1; "Alcarin" is a Reserved Font Name | Training pictures | [Tosche/Alcarin-Tengwar](https://github.com/Tosche/Alcarin-Tengwar) |
+| Tengwar Formal CSUR | 1.1 | Tengwar | SIL Open Font License 1.1; "Tengwar Formal" is a Reserved Font Name | Training pictures | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
+| Tengwar Telcontar | 0.08 | Tengwar | GPL 3 or later, with a font exception | Training pictures | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
+| FreeMonoTengwar | 2013-07-21 | Tengwar, runes | GPL 3 or later, with a font exception | Training pictures | [Free Tengwar Font Project](https://sourceforge.net/projects/freetengwar/files/TengwarFont/) |
 
+- **Stroke definitions** ([`strokes/`](strokes/)) are traced from fonts under the SIL Open Font License, and keep the fonts' copyright lines and licence.
+- **Training pictures** come from the stroke definitions, and from every font's glyphs thinned to their centre lines and redrawn with the board's pen. Those traces are made when the pictures are, and never committed.
 - **Glyph outlines in the demo.** The SIL Open Font License allows them if they ship with the font's copyright line and licence, so they come only from fonts under it. The GPL fonts' exception covers documents that embed the font, which a data file inside a program may not be, so they're for training images only.
 - **Fonts left out.** The other Tolkien fonts checked have no clear licence, or forbid changes or redistribution: Tengwar Annatar, Eldamar, Parmaite and Artano, Dan Smith's fonts (including Cirth Erebor), Code2000 and Everson Mono.
+- **Python tools** that make the data, installed by uv: [Pillow](https://python-pillow.github.io/) (MIT-CMU licence) draws the glyphs and pictures, [fontTools](https://github.com/fonttools/fonttools) (MIT) reads the fonts, [scikit-image](https://scikit-image.org/) (BSD 3-clause) thins glyphs to their centre lines, and [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/) (BSD 3-clause) do the arithmetic.
 - **Glaemscribe** ([BenTalagan/glaemscribe](https://github.com/BenTalagan/glaemscribe)) is under the GNU AGPL 3 or later. Step 1 read its mode files to check the Tengwar marks. Later steps may run it to make test words, but none of it goes into the demo.
 
 ## Licence
 
-The code is under the [MIT License](LICENSE).
+The code is under the [MIT License](LICENSE). The stroke definitions in [`strokes/`](strokes/) are traced from fonts, and keep the fonts' licence, the SIL Open Font License ([`strokes/OFL.txt`](strokes/OFL.txt)).

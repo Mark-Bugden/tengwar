@@ -1,0 +1,244 @@
+"""Sample sheets, for checking the generator's pictures by eye.
+
+`uv run python -m tengwar.sheets` writes PNG sheets into data/samples/, which git ignores:
+
+- tracing-runes.png, tracing-tengwar.png: the traced strokes drawn over each font glyph, one colour per
+  stroke, on the guide lines, to check the tracing.
+- samples-runes.png, samples-tengwar.png: one row per class, with the clean font glyph and then the
+  generated samples, each at the network's real 48×48 size and enlarged with the pixels visible.
+- lookalikes.png: the same for pairs of classes that differ by a mirror, a stroke or a size.
+
+The guide lines are drawn faintly behind each picture; the network never sees them. The random seed is
+fixed, so each run draws the same samples, and sheets from before and after a change can be compared.
+"""
+
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from . import generate, guides, paths, reference, render, strokes
+from .fonts import FONTS
+
+INK = (20, 20, 20)
+PAPER = (255, 255, 255)
+LINE = (150, 190, 235)  # the guide lines
+GLYPH = (215, 215, 215)  # the font glyph under the traced strokes
+COLOURS = [(220, 50, 47), (38, 139, 210), (133, 153, 0), (211, 54, 130), (203, 120, 0), (42, 161, 152)]
+
+
+def label_font(size=13):
+    for name in ("arial.ttf", "DejaVuSans.ttf", "Helvetica.ttc"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def line_rows(script, size):
+    """The pixel rows of the guide lines in a picture `size` pixels tall."""
+    top = guides.frame(script)[1]
+    k = render.scale(script, size)
+    return [(top - y) * k for y in guides.board_lines(script)]
+
+
+def picture(ink, script, enlarge):
+    """A 48×48 picture as an RGB image enlarged `enlarge` times, ink on paper with the guide lines behind."""
+    size = ink.shape[0]
+    big = np.kron(ink, np.ones((enlarge, enlarge)))
+    image = Image.new("RGB", (size * enlarge, size * enlarge), PAPER)
+    draw = ImageDraw.Draw(image)
+    for row in line_rows(script, size * enlarge):
+        draw.line([(0, row), (size * enlarge, row)], fill=LINE, width=1)
+    base = np.asarray(image, dtype=np.float32)
+    shaded = base * (1 - big[..., None]) + np.array(INK, dtype=np.float32) * big[..., None]
+    return Image.fromarray(shaded.round().astype(np.uint8))
+
+
+def font_lines_for(variant, script):
+    font = FONTS[variant["font"]]
+    encoding = None
+    if script == "runes":
+        encoding = "cirth" if strokes.codepoint(variant["char"]) >= 0xE000 else "runic"
+    return font, guides.font_lines(font, script, encoding)
+
+
+def tracing_cell(name, variant, script, size=200):
+    """The font glyph in grey, with the traced strokes over it, one colour per stroke."""
+    font, lines = font_lines_for(variant, script)
+    point = strokes.codepoint(variant["char"])
+    glyph, offset = render.draw_font(
+        font, point, lines, script, size=size, stretch=not strokes.is_mark(point)
+    )
+    cell = Image.new("RGB", (size, size + 34), PAPER)
+    base = np.asarray(cell, dtype=np.float32)[:size]
+    base = base * (1 - glyph[..., None]) + np.array(GLYPH, dtype=np.float32) * glyph[..., None]
+    cell.paste(Image.fromarray(base.round().astype(np.uint8)), (0, 0))
+    draw = ImageDraw.Draw(cell)
+    for row in line_rows(script, size):
+        draw.line([(0, row), (size, row)], fill=LINE, width=1)
+    k = render.scale(script, size)
+    top = guides.frame(script)[1]
+    for index, stroke in enumerate(variant["strokes"]):
+        colour = COLOURS[index % len(COLOURS)]
+        points = [(offset + x * k, (top - y) * k) for x, y in stroke]
+        if len(points) > 1:
+            draw.line(points, fill=colour, width=2)
+        for px, py in points:
+            draw.ellipse([px - 2.5, py - 2.5, px + 2.5, py + 2.5], fill=colour)
+    text = label_font(12)
+    draw.text((4, size + 2), name, fill=INK, font=text)
+    source = (
+        variant["font"]
+        + " "
+        + variant["char"]
+        + (f", as a pair of {variant['pair']}" if "pair" in variant else "")
+    )
+    source += ", traced by hand" if variant.get("by_hand") else ""
+    source += ", with its serif" if variant.get("serif") else ""
+    draw.text((4, size + 17), source, fill=(110, 110, 110), font=label_font(10))
+    return cell
+
+
+def grid(cells, columns, gap=6):
+    width, height = cells[0].size
+    rows = (len(cells) + columns - 1) // columns
+    sheet = Image.new("RGB", (columns * (width + gap) + gap, rows * (height + gap) + gap), (235, 235, 235))
+    for i, cell in enumerate(cells):
+        r, c = divmod(i, columns)
+        sheet.paste(cell, (gap + c * (width + gap), gap + r * (height + gap)))
+    return sheet
+
+
+def tracing_sheet(script):
+    cells = []
+    for name, variants in strokes.load(script).items():
+        cells += [tracing_cell(name, variant, script) for variant in variants]
+    return grid(cells, 8)
+
+
+ENLARGE = 3
+
+
+def sample_cell(ink, script, caption):
+    """One picture enlarged with its pixels visible, then at its real size, over the guide lines."""
+    big, small = picture(ink, script, ENLARGE), picture(ink, script, 1)
+    cell = Image.new("RGB", (big.width + 8 + small.width, big.height + 16), PAPER)
+    cell.paste(big, (0, 0))
+    cell.paste(small, (big.width + 8, big.height - small.height))
+    ImageDraw.Draw(cell).text((2, big.height + 2), caption[:30], fill=(110, 110, 110), font=label_font(10))
+    return cell
+
+
+def label_cell(name, script, height, width=190):
+    """The class's name, its rune if it has one, its shape in words, and any font pen matching left out."""
+    row = notes(script)[name]
+    cell = Image.new("RGB", (width, height), PAPER)
+    draw = ImageDraw.Draw(cell)
+    draw.text((6, 6), name, fill=INK, font=label_font(14))
+    if row.get("runic"):
+        rune_font = ImageFont.truetype(str(FONTS["Noto Sans Runic"].path), 18)
+        draw.text((width - 30, 4), row["runic"], fill=INK, font=rune_font)
+    left_out = [d[2] for d in generate.dropped if d[0] == script and d[1] == name]
+    text = row["shape"] + (
+        ". Left out, as the trace doesn't follow the glyph: " + ", ".join(left_out) if left_out else ""
+    )
+    y, line = 28, ""
+    for word in text.split():
+        if label_font(11).getlength(f"{line} {word}") > width - 12:
+            draw.text((6, y), line, fill=(110, 110, 110), font=label_font(11))
+            line, y = word, y + 14
+        else:
+            line = f"{line} {word}".strip()
+    draw.text((6, y), line, fill=(110, 110, 110), font=label_font(11))
+    return cell
+
+
+def notes(script):
+    rows = reference.runes() if script == "runes" else reference.tengwar_letters() + reference.tengwar_marks()
+    return {row["class"]: row for row in rows}
+
+
+def sample_row(name, script, count=8):
+    """A class's row: its name, the clean font glyph, then up to `count` generated samples."""
+    variant = strokes.load(script)[name][0]
+    font, lines = font_lines_for(variant, script)
+    point = strokes.codepoint(variant["char"])
+    clean, _ = render.draw_font(font, point, lines, script, stretch=not strokes.is_mark(point))
+    cells = [sample_cell(clean, script, f"font glyph: {variant['font']}")]
+    pen = generate.pen(script)
+    for source in generate.sources(script, name)[:count]:
+        cells.append(sample_cell(source.draw(script, pen), script, source.label))
+    height = cells[0].height
+    row = Image.new("RGB", (190 + (count + 1) * (cells[0].width + 10), height + 8), PAPER)
+    row.paste(label_cell(name, script, height), (0, 4))
+    for i, cell in enumerate(cells):
+        row.paste(cell, (190 + i * (cell.width + 10), 4))
+    return row
+
+
+def stack(rows, gaps=None):
+    """Rows one under another, with a grey rule between them, and a wider gap where `gaps` says."""
+    gaps = gaps or [2] * len(rows)
+    width = max(row.width for row in rows)
+    sheet = Image.new("RGB", (width, sum(row.height for row in rows) + sum(gaps)), (225, 225, 225))
+    y = 0
+    for row, gap in zip(rows, gaps, strict=True):
+        sheet.paste(row, (0, y))
+        y += row.height + gap
+    return sheet
+
+
+def samples_sheet(script):
+    return stack([sample_row(name, script) for name in generate.classes(script)])
+
+
+# Pairs of classes that differ by a mirror, a stroke or a size, for the look-alikes sheet.
+LOOKALIKES = [
+    ("runes", "certh_01", "certh_03"),
+    ("runes", "certh_08", "certh_10"),
+    ("runes", "certh_13", "certh_15"),
+    ("runes", "certh_29", "certh_30"),
+    ("runes", "certh_34", "certh_35"),
+    ("runes", "certh_40", "certh_41"),
+    ("runes", "certh_55", "certh_56"),
+    ("runes", "certh_55a", "certh_56a"),
+    ("runes", "certh_57", "certh_58"),
+    ("runes", "certh_31", "certh_32"),
+    ("runes", "certh_38", "rune_stan"),
+    ("runes", "certh_13", "rune_k"),
+    ("runes", "certh_48", "rune_yr"),
+    ("tengwar", "short_carrier", "long_carrier"),
+    ("tengwar", "yanta", "hyarmen"),
+    ("tengwar", "ore", "thule"),
+    ("tengwar", "vala", "formen"),
+]
+
+
+def lookalikes_sheet():
+    rows, gaps = [], []
+    for script, a, b in LOOKALIKES:
+        rows += [sample_row(a, script), sample_row(b, script)]
+        gaps += [2, 24]
+    return stack(rows, gaps)
+
+
+def main():
+    paths.SAMPLES.mkdir(parents=True, exist_ok=True)
+    sheets = {}
+    for script in ("runes", "tengwar"):
+        sheets[f"tracing-{script}"] = tracing_sheet
+        sheets[f"samples-{script}"] = samples_sheet
+    for name, make in sheets.items():
+        out = paths.SAMPLES / f"{name}.png"
+        make(name.split("-")[1]).save(out)
+        print(f"wrote {out.relative_to(paths.ROOT)}")
+    out = paths.SAMPLES / "lookalikes.png"
+    lookalikes_sheet().save(out)
+    print(f"wrote {out.relative_to(paths.ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
