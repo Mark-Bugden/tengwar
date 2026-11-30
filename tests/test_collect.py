@@ -165,6 +165,8 @@ def test_every_tengwar_model_carries_all_its_marks_on_the_board(made):
     for prompt in made["tengwar"]:
         carried = collect.marks_of(prompt["label"])
         assert set(prompt["model"]) == {"letter", *carried}
+        shown = {(name, prompt["model"][position]) for position, name in carried.items()}
+        assert not shown & collect.NOT_MODELS
         letters = [s.label for s in generate.sources("tengwar", prompt["label"]["letter"])]
         assert prompt["model"]["letter"] in letters
         points = np.array([p for stroke in prompt["strokes"] for p in stroke])
