@@ -9,7 +9,7 @@ fonts aren't downloaded in CI. The checks on the network itself need PyTorch, wh
 import numpy as np
 import pytest
 
-from tengwar import dataset, export, forward, generate, marks, reference, render, strokes, train
+from tengwar import dataset, export, forward, generate, marks, reference, render, strokes, train, warp
 
 RUNES = dataset.heads("runes")["shape"]
 TENGWAR = dataset.heads("tengwar")
@@ -99,8 +99,8 @@ def test_a_mark_left_out_of_the_picture_is_labelled_none(definitions_only, monke
     sample_marked = generate.sample_marked
     kept = []
 
-    def no_room_above(letter, marks_, rng, amount=generate.AMOUNT):
-        picture, used = sample_marked(letter, marks_, rng, amount)
+    def no_room_above(letter, marks_, rng, amount=generate.AMOUNT, **options):
+        picture, used = sample_marked(letter, marks_, rng, amount, **options)
         used.pop("above", None)
         kept.append("bar_below" in used)  # there may be no room below a long letter, such as esse
         return picture, used
@@ -111,6 +111,22 @@ def test_a_mark_left_out_of_the_picture_is_labelled_none(definitions_only, monke
     assert (made.labels["above"] == 0).all()
     assert list(made.labels["bar_below"] == 1) == kept and sum(kept) > 40
     assert (made.labels["hook"] == 0).all()
+
+
+def test_tengwar_pictures_are_moved_off_the_lines_and_rune_pictures_are_not(definitions_only, monkeypatch):
+    moved = []
+    off_lines = warp.off_lines
+
+    def counted(strokes_, script, rng):
+        moved.append(script)
+        return off_lines(strokes_, script, rng)
+
+    monkeypatch.setattr(warp, "off_lines", counted)
+    dataset.make("tengwar", "train", 1, workers=0, log=lambda _: None)
+    assert moved == ["tengwar"] * len(TENGWAR["letter"])
+    moved.clear()
+    dataset.make("runes", "train", 1, workers=0, log=lambda _: None)
+    assert moved == []
 
 
 def test_about_one_tengwar_picture_in_five_is_a_bare_letter():

@@ -85,6 +85,7 @@ The board shows grey guide lines, like a school exercise book, and each drawing'
 - **`frame`**: the strip of the board, bottom to top, that the network's picture shows. Across, the picture keeps the same scale, centred on the drawing.
 - **`size`**: the picture's size in pixels, 48 by 48.
 - **`pen`**: the width in pixels, of the 48, of the even line the picture is redrawn with.
+- **`fit_from`**, for runes only: a rune drawn at least this tall, in rune heights, is stretched or shrunk, keeping its shape, to reach from one line to the other before the network sees it. A shorter drawing, such as certh 55a or 56a, keeps its size. Mark chose this on 2026-11-30 (plan, step 4).
 
 Mark chose the Tengwar lines' spacing on 2026-11-29: stems run 0.75 of the letter body's height above and below it. Each frame reaches 0.2 beyond the outer lines for Tengwar, and 0.15 for runes. He chose the pen's width, 2.5 pixels, the same day.
 

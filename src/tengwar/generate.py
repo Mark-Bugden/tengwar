@@ -244,7 +244,7 @@ def random_marks(letter, rng, chance=None):
 TRIES = 8
 
 
-def sample_marked(letter, marks_, rng, amount=AMOUNT):
+def sample_marked(letter, marks_, rng, amount=AMOUNT, off_lines=False):
     """One picture of a Tengwar letter carrying marks, `marks_` being {position: mark class}. The letter and
     each mark come from a source chosen at random and are varied, the marks are placed on the letter
     (marks.py), and the whole drawing is warped as one.
@@ -253,6 +253,9 @@ def sample_marked(letter, marks_, rng, amount=AMOUNT):
     picture is drawn again from fresh sources, up to TRIES times, and if there is still no room, that mark is
     left out. Returns the picture and the sources drawn, {"letter": source, position: source}, which holds
     only the marks in the picture: it is the picture's label.
+
+    With `off_lines`, as for the training pictures, the drawing is then moved off the guide lines a little
+    (warp.off_lines).
     """
     for _ in range(TRIES):
         options = sources("tengwar", letter)
@@ -279,6 +282,8 @@ def sample_marked(letter, marks_, rng, amount=AMOUNT):
     for position in left_out:
         del used[position]
     drawn = warp.warp(drawn, "tengwar", rng, amount)
+    if off_lines:
+        drawn = warp.off_lines(drawn, "tengwar", rng)
     return render.draw(drawn, "tengwar", pen("tengwar")), used
 
 

@@ -86,3 +86,30 @@ def densified(stroke, step):
         count = max(1, int(np.ceil(np.linalg.norm(b - a) / step)))
         pieces.append(a + (b - a) * np.linspace(0, 1, count, endpoint=False)[:, None])
     return np.vstack([*pieces, stroke[-1:]])
+
+
+# Off the lines (step 4, box 2). A hand misses the guide lines a little, so a Tengwar training picture is
+# also made taller or shorter, standing on the baseline, and raised or lowered (Mark, 2026-11-30). The
+# network first trained on drawings that sat on the lines to within about 0.03 of the letter body's height,
+# and read bare letters drawn 30% short only 45% right, and letters 0.2 high or low 51% to 66% right. The
+# pairs that differ only in height, such as the short and long carriers, differ by 0.75, five times the
+# shift. Runes don't need it: the demo fits each rune between the lines (preprocess.py).
+OFF_HEIGHT = 0.15  # the drawing's size is scaled by up to this fraction either way, standing on the baseline
+OFF_SHIFT = 0.15  # and it is raised or lowered by up to this many body heights
+OFF_TRIES = 8  # draws of the two, until the drawing stays inside the picture's frame
+
+
+def off_lines(strokes, script, rng):
+    """The drawing made taller or shorter, keeping its shape and standing on the baseline, and raised or
+    lowered, both evenly at random across their range. A visitor can't draw beyond the board's edges, which
+    are the frame's, so a drawing moved out of the frame is moved again, up to OFF_TRIES times, and then
+    left as it was. Returns a list of strokes, each a list of (x, y) tuples."""
+    bottom, top = guides.frame(script)
+    for _ in range(OFF_TRIES):
+        scale = 1 + OFF_HEIGHT * rng.uniform(-1, 1)
+        shift = OFF_SHIFT * rng.uniform(-1, 1)
+        moved = [[(float(x * scale), float(y * scale + shift)) for x, y in stroke] for stroke in strokes]
+        ys = [y for stroke in moved for _, y in stroke]
+        if bottom <= min(ys) and max(ys) <= top:
+            return moved
+    return [[(float(x), float(y)) for x, y in stroke] for stroke in strokes]

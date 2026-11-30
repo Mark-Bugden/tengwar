@@ -4,7 +4,7 @@ One browser demo that recognises hand-drawn Tengwar and both kinds of Tolkien's 
 
 The title and the slug, `tengwar`, are both open questions in the plan.
 
-**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. Turning a drawing into the networks' picture is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
+**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. The demo turns a drawing into the networks' picture, and the collection mode for Mark's drawings is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
 
 ## Repository layout
 
@@ -14,7 +14,7 @@ The title and the slug, `tengwar`, are both open questions in the plan.
 | [`reference/`](reference/) | The hand-checked tables from step 1: the shapes each network learns, and the reading tables for The Hobbit's runes and the Erebor Cirth. Its README gives the sources. Also the board's guide lines, which the generator and the board share; the demo keeps a copy, which a test keeps the same. |
 | [`strokes/`](strokes/) | Every class as pen strokes, traced from fonts, for the glyph generator. Its README says how they were made. |
 | [`src/tengwar/`](src/tengwar/) | Python: the glyph generator (step 2), the networks' training and export (step 3), and a loader for `reference/`. |
-| [`tests/`](tests/) | Python tests. |
+| [`tests/`](tests/) | Python tests, and a fixture of drawings and their pictures that the demo's tests share. |
 | [`docs/`](docs/) | The plan, and notes on the Tengwar modes for step 8. |
 
 ## Running the tests

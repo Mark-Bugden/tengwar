@@ -15,6 +15,12 @@ export const SCRIPTS = {
   hobbit: { label: 'Anglo-Saxon runes', network: 'runes' },
 };
 
+/** The network's picture is SIZE × SIZE pixels. */
+export const SIZE = GUIDES.size;
+
+/** The least height, in rune heights, of a rune the network's picture fits between the lines. */
+export const FIT_FROM = GUIDES.runes.fit_from;
+
 /** The pen's width, as a share of the picture's height. */
 export const PEN = GUIDES.pen / GUIDES.size;
 
