@@ -3,6 +3,7 @@
     uv sync --group model
     uv run python -m tengwar.fonts           # once: the fonts the pictures are drawn from
     uv run python -m tengwar.train runes     # makes the pictures, trains, scores and exports
+    uv run python -m tengwar.train tengwar
 
 It makes the training and validation pictures (dataset.py), unless data/pictures/ already holds them, and
 trains the network (network.py). It writes into data/model/, which git ignores:
@@ -14,6 +15,11 @@ trains the network (network.py). It writes into data/model/, which git ignores:
 
 `--workers` and `--threads` set how many processes make the pictures and how many threads train: half the
 machine's by default, which leaves it usable.
+
+`--hold-out FONT` checks how well the network reads a font it has never seen, as handwriting will be: it
+trains without the pictures drawn from that font, stops on the other fonts' validation pictures, and scores
+the network on that font's. A Tengwar picture counts as its letter's font, so the held-out font's marks can
+still be on other fonts' letters. It writes <script>-without-<font>.pt and -scores.json, and no export.
 """
 
 import argparse
@@ -31,7 +37,12 @@ SHOWN = 12  # the worst classes and the commonest confusions listed
 
 
 def accuracy_of(truth, predicted):
-    return float((truth == predicted).mean()) if len(truth) else float("nan")
+    return share(truth == predicted)
+
+
+def share(flags):
+    """The share of true values."""
+    return float(np.mean(flags)) if len(flags) else float("nan")
 
 
 def confusions(truth, predicted, names, count=SHOWN):
@@ -51,7 +62,8 @@ def masked(logits, keep):
 def scores(script, heads, logits, pictures):
     """For each head: the accuracy, the worst classes, the commonest confusions, and the accuracy on the
     pictures from each font. For the rune network, the same within each rune system, with the shapes it
-    doesn't use removed before the softmax."""
+    doesn't use removed before the softmax. For the Tengwar network, the share of pictures read wholly
+    right, the letter and all six positions, and the letter's accuracy on bare letters and marked ones."""
     result = {}
     for head, names in heads.items():
         truth = pictures.labels[head].astype(int)
@@ -82,18 +94,40 @@ def scores(script, heads, logits, pictures):
                 "pictures": int(mine.sum()),
                 "confusions": confusions(truth[mine], predicted, names),
             }
+    if script == "tengwar":
+        right = np.all([logits[h].argmax(axis=1) == pictures.labels[h] for h in heads], axis=0)
+        result["whole"] = {"accuracy": share(right), "pictures": len(right)}
+        marked = np.any([pictures.labels[h] != 0 for h in heads if h != "letter"], axis=0)
+        letter = logits["letter"].argmax(axis=1) == pictures.labels["letter"]
+        result["letter"]["bare"] = share(letter[~marked])
+        result["letter"]["marked"] = share(letter[marked])
     return result
 
 
 def report(result, log=print):
     for name, part in result.items():
         log(f"{name}: {part['accuracy']:.2%} of {part['pictures']:,} validation pictures")
+        if "bare" in part:
+            log(f"  bare letters {part['bare']:.2%}, letters with marks {part['marked']:.2%}")
         if "worst" in part:
             log("  worst classes: " + ", ".join(f"{c} {a:.0%}" for c, a in part["worst"]))
             log("  by font: " + ", ".join(f"{f} {a:.1%}" for f, a in part["by_font"].items()))
-        log(
-            "  commonest confusions: " + ", ".join(f"{t} read as {p} ({n})" for t, p, n in part["confusions"])
-        )
+        if "confusions" in part:
+            shown = ", ".join(f"{t} read as {p} ({n})" for t, p, n in part["confusions"])
+            log(f"  commonest confusions: {shown}")
+
+
+def held_out(training, validation, font, drawn):
+    """The pictures for training without `font`: the training pictures from the other fonts, the validation
+    pictures from the other fonts, to stop on, and the validation pictures from `font`, to score, without
+    those of classes it alone draws, which have no training pictures left. `drawn` is the head the pictures
+    are made for (dataset.DRAWN)."""
+    if font not in training.font_names:
+        raise SystemExit(f"no pictures from {font!r}; the fonts are {', '.join(training.font_names)}")
+    rest = training.where(training.fonts != training.font_names.index(font))
+    mine = validation.fonts == validation.font_names.index(font)
+    taught = np.isin(validation.labels[drawn], np.unique(rest.labels[drawn]))
+    return rest, validation.where(~mine), validation.where(mine & taught)
 
 
 def check_export(exported_, network_logits, pictures):
@@ -112,10 +146,11 @@ def check_export(exported_, network_logits, pictures):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m tengwar.train", description=__doc__.split("\n")[0])
-    parser.add_argument("script", choices=["runes"])
+    parser.add_argument("script", choices=["runes", "tengwar"])
     parser.add_argument("--workers", type=int, default=None, help="processes making the pictures")
     parser.add_argument("--threads", type=int, default=None, help="threads training the network")
     parser.add_argument("--fresh", action="store_true", help="make the pictures again even if they're kept")
+    parser.add_argument("--hold-out", metavar="FONT", help="train without this font, and score on it")
     args = parser.parse_args(argv)
 
     import torch  # in the optional `model` group
@@ -126,6 +161,13 @@ def main(argv=None):
     heads = dataset.heads(args.script)
     training = dataset.pictures(args.script, "train", workers=args.workers, fresh=args.fresh)
     validation = dataset.pictures(args.script, "validation", workers=args.workers, fresh=args.fresh)
+    name, held = args.script, None
+    if args.hold_out:
+        drawn = dataset.DRAWN[args.script]
+        training, validation, held = held_out(training, validation, args.hold_out, drawn)
+        name = f"{args.script}-without-{args.hold_out.lower().replace(' ', '-')}"
+        classes = len(np.unique(held.labels[drawn]))
+        print(f"Holding out {args.hold_out}: {len(held):,} of its validation pictures, of {classes} classes")
     print(f"{len(training):,} training and {len(validation):,} validation pictures")
 
     start = time.perf_counter()
@@ -137,11 +179,26 @@ def main(argv=None):
     paths.MODELS.mkdir(parents=True, exist_ok=True)
     torch.save(
         {"state": trained.state_dict(), "heads": heads, "settings": network.settings(), "history": history},
-        paths.MODELS / f"{args.script}.pt",
+        paths.MODELS / f"{name}.pt",
     )
     logits = network.logits(trained, validation.images)
     result = scores(args.script, heads, logits, validation)
     report(result)
+    summary = {
+        "minutes": minutes,
+        "passes": len(history),
+        "weights": sum(v.size for v in weights.values()),
+        "scores": result,
+        "history": history,
+        "settings": network.settings(),
+        "pictures": {"train": len(training), "validation": len(validation)},
+    }
+    if held is not None:
+        print(f"\nOn {args.hold_out}'s pictures, which it never trained on:")
+        summary["held_out"] = scores(args.script, heads, network.logits(trained, held.images), held)
+        report(summary["held_out"])
+        write_summary(name, summary)
+        return
 
     exported_ = export.exported(args.script, heads, weights)
     size = export.write(exported_)
@@ -152,18 +209,11 @@ def main(argv=None):
             f"  16-bit weights, {head}: top answer changed on {part['changed']:.3%} of the validation "
             f"pictures; largest change in a probability {part['largest_difference']:.5f}"
         )
-    summary = {
-        "minutes": minutes,
-        "passes": len(history),
-        "weights": sum(v.size for v in weights.values()),
-        "export_bytes": size,
-        "export_check": checked,
-        "scores": result,
-        "history": history,
-        "settings": network.settings(),
-        "pictures": {"train": len(training), "validation": len(validation)},
-    }
-    target = paths.MODELS / f"{args.script}-scores.json"
+    write_summary(name, {**summary, "export_bytes": size, "export_check": checked})
+
+
+def write_summary(name, summary):
+    target = paths.MODELS / f"{name}-scores.json"
     target.write_text(json.dumps(summary, indent=1), encoding="utf-8", newline="\n")
 
 

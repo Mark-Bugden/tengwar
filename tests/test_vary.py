@@ -95,6 +95,20 @@ HEIGHT_PAIRS = [
     ("yanta", "hyarmen", "top"),
     ("ore", "thule", "top"),
     ("vala", "formen", "top"),
+    # Each extended letter's stem reaches further up than the letter with its stem down, and further down
+    # than the letter with its stem up.
+    *(
+        pair
+        for down, up, extended in [
+            ("tinco", "thule", "extended_tinco"),
+            ("parma", "formen", "extended_parma"),
+            ("quesse", "hwesta", "extended_quesse"),
+            ("ando", "anto", "extended_anto"),
+            ("umbar", "ampa", "extended_ampa"),
+            ("ungwe", "unque", "extended_ungwe"),
+        ]
+        for pair in [(down, extended, "top"), (up, extended, "foot")]
+    ),
 ]
 
 

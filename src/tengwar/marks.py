@@ -61,7 +61,7 @@ SLOTS = {
     "hook": "hook",
 }
 
-# The letters that can carry the s-hook: the 26 with a bow, the primary and extended letters, as the sources
+# The letters that can carry the s-hook: the 30 with a bow, the primary and extended letters, as the sources
 # describe it hanging from the bow, and the short carrier, on which Tolkien wrote a final s (the Tecendil
 # Tengwar Handbook's sa-rince). Mark chose these on 2026-11-29: the hook's curl tells the short carrier with
 # a hook from the long carrier.
@@ -89,7 +89,7 @@ INSIDE = {"lambe": ("Alcarin Tengwar", (0.5, 0.75))}
 SHIFT_ACROSS = 0.06
 SHIFT_UP = 0.04
 SIZE = 0.15  # up to this fraction bigger or smaller
-GAP = (0.04, 0.12)  # between two stacked marks
+GAP = (0.04, 0.12)  # between the ink of two stacked marks
 CLEAR = 0.1  # the least gap between a mark's ink and the letter's ink beneath or above it, as the fonts leave
 
 
@@ -292,7 +292,7 @@ def slot_of(position, places_):
 
 
 def stacked(slot, drawn, gaps, starts, pick, ink):
-    """Marks stacked above or below a letter, `drawn` in order outwards from it, `gaps` apart.
+    """Marks stacked above or below a letter, `drawn` in order outwards from it, their ink `gaps` apart.
 
     `slot` is "above", or "below" or "inside", which stack downwards. `starts` are the fonts' places as
     (across, height) in board units, already moved at random, and `pick`, from 0 to 1, chooses one of those
@@ -309,7 +309,8 @@ def stacked(slot, drawn, gaps, starts, pick, ink):
     pen = guides.GUIDES["pen"] / render.scale("tengwar")
     outward = 1 if slot == "above" else -1
     boxes = [box(mark) for mark in drawn]
-    height = sum(b[1][1] - b[0][1] for b in boxes) + gaps[: len(drawn) - 1].sum()
+    # The boxes are the marks' middle lines, so two marks' ink is a pen's width nearer than their boxes.
+    height = sum(b[1][1] - b[0][1] for b in boxes) + (gaps[: len(drawn) - 1] + pen).sum()
     half = max(b[1][0] - b[0][0] for b in boxes) / 2 + pen
     if slot == "inside":  # a bar inside a letter may cross its sides, as a bar below crosses a stem
         half = pen
@@ -342,7 +343,7 @@ def stacked(slot, drawn, gaps, starts, pick, ink):
     for mark, (mark_low, mark_high), gap in zip(drawn, boxes, gaps, strict=True):
         edge = mark_low[1] if slot == "above" else mark_high[1]
         result += moved(mark, np.array([x - (mark_low[0] + mark_high[0]) / 2, y - edge]))
-        y += outward * (mark_high[1] - mark_low[1] + gap)
+        y += outward * (mark_high[1] - mark_low[1] + pen + gap)
     return result
 
 

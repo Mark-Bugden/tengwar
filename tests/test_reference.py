@@ -119,17 +119,17 @@ def test_the_erebor_table_has_62_cirth(erebor):
 # The Tengwar network
 
 
-def test_there_are_40_tengwar_letters_in_four_groups(letters):
-    assert len(letters) == 40
+def test_there_are_45_tengwar_letters_in_four_groups(letters):
+    assert len(letters) == 45
     groups = Counter(row["group"] for row in letters)
-    assert groups == {"primary": 24, "additional": 12, "carrier": 2, "extended": 2}
+    assert groups == {"primary": 24, "additional": 13, "carrier": 2, "extended": 6}
     assert_unique(row["class"] for row in letters)
     assert all(row["shape"] for row in letters)
 
 
 def test_the_tengwar_letters_have_their_free_tengwar_code_points(letters):
     points = [code_points(row["ftf"]) for row in letters]
-    assert all(len(p) == 1 and 0xE000 <= p[0] <= 0xE02E for p in points)
+    assert all(len(p) == 1 and 0xE000 <= p[0] <= 0xE032 for p in points)
     assert_unique(p[0] for p in points)
     primary = [code_points(row["ftf"])[0] for row in letters if row["group"] == "primary"]
     assert primary == list(range(0xE000, 0xE018))

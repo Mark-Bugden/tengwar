@@ -7,7 +7,7 @@ The hand-checked tables from step 1 of the plan: the shapes the two networks lea
 | [`runes.csv`](runes.csv) | shape the rune network learns (68) | class, certh number, Cirth code point, the Unicode rune with the same shape, shape |
 | [`hobbit.csv`](hobbit.csv) | rune The Hobbit uses (29) | class, rune, value, other letters it writes, note |
 | [`erebor.csv`](erebor.csv) | certh with an Erebor value (62) | class, value, other letters it writes, note |
-| [`tengwar_letters.csv`](tengwar_letters.csv) | letter the Tengwar network learns (40) | class, group, code point, shape |
+| [`tengwar_letters.csv`](tengwar_letters.csv) | letter the Tengwar network learns (45) | class, group, code point, shape |
 | [`tengwar_marks.csv`](tengwar_marks.csv) | mark the Tengwar network learns (16) | class, position, code point(s), shape, note |
 
 [`guide_lines.json`](guide_lines.json) holds the board's guide lines, from step 2 (see "Guide lines" below).
@@ -54,9 +54,11 @@ The Cirth with the values the Dwarves of Erebor used for the languages of Men: t
 
 The 24 primary letters, the 12 additional ones and the 2 carriers, plus two letters from Tolkien's English samples with a stem that runs both up and down: extended anto for "the" and extended ampa for "of". Mark chose on 2026-11-29 to add those two. "of the" and "and" need no letter of their own: "of the" is extended ampa with a bar below, and "and" is ando with a bar above, so the network reads them as a letter and a mark.
 
-- **Names** are the usual Quenya names, without accents: `thule` is thúlë (or súlë), `harma` is also called aha.
+Mark added five more on 2026-11-30, before the Tengwar network was trained: the letters the Tecendil Tengwar Handbook (Arno Gourdol, [tecendil.com/tengwar-handbook](https://www.tecendil.com/tengwar-handbook/)) uses in English. They are osse, for "ea", and four extended letters: extended tinco for "th" sounded t ("Thomas"), extended parma for "ph", extended quesse for "ch" or "ck" sounded k ("echo"), and extended ungwe for a silent "gh" ("Hugh"). Tecendil is a widely used online transcriber, so visitors may draw them.
+
+- **Names** are the usual Quenya names, without accents: `thule` is thúlë (or súlë), `harma` is also called aha. The four extended letters added on 2026-11-30 take the Tecendil Tengwar Handbook's names, after the letter with its stem down.
 - **`ftf`** is the code point in the Free Tengwar Font Project's layout. Every free Tengwar font checked uses it: Alcarin Tengwar, Constructium, Tengwar Formal CSUR, Tengwar Telcontar and FreeMonoTengwar, whose glyph names confirm each letter. The 1998 ConScript chart puts the letters from U+E018 up elsewhere.
-- **Left out:** halla, a bare tall stem written in Quenya before l and r, of which no samples are known; osse, which appears once in Tolkien's English samples; and the other extended letters.
+- **Left out:** halla, a bare tall stem written in Quenya before l and r, of which no samples are known, and which the Tecendil Tengwar Handbook isn't sure of in English; and extended calma and extended anga, to which the Tecendil Tengwar Handbook gives no value.
 
 ## tengwar_marks.csv
 

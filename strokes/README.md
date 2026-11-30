@@ -5,7 +5,7 @@ Every class the two networks learn, as the pen strokes that draw it, traced from
 | File | Classes |
 | --- | --- |
 | [`runes.json`](runes.json) | the rune network's 68 shapes ([`reference/runes.csv`](../reference/runes.csv)) |
-| [`tengwar.json`](tengwar.json) | the 40 Tengwar letters and 16 marks ([`reference/tengwar_letters.csv`](../reference/tengwar_letters.csv) and [`tengwar_marks.csv`](../reference/tengwar_marks.csv)) |
+| [`tengwar.json`](tengwar.json) | the 45 Tengwar letters and 16 marks ([`reference/tengwar_letters.csv`](../reference/tengwar_letters.csv) and [`tengwar_marks.csv`](../reference/tengwar_marks.csv)) |
 | [`OFL.txt`](OFL.txt) | the licence of the fonts they are traced from, which they keep (see below) |
 
 ## Format
