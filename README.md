@@ -4,7 +4,7 @@ One browser demo that recognises hand-drawn Tengwar and both kinds of Tolkien's 
 
 The title and the slug, `tengwar`, are both open questions in the plan.
 
-**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. The demo turns a drawing into the networks' picture. The collection page for Mark's drawings is built, and his test set is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
+**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. The demo turns a drawing into the networks' picture. Mark has drawn the test set, 565 glyphs, on the collection page. Measuring how well the networks read it is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
 
 ## Repository layout
 
