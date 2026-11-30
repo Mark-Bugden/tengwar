@@ -108,17 +108,30 @@ def test_the_test_sets_tengwar_letters_carry_the_marks_mark_chose():
     each = collections.Counter(item["letter"] for item in labels)
     assert each == {name: collect.PER_CLASS for name in LETTERS}
     bare = collections.Counter(item["letter"] for item in labels if not collect.marks_of(item))
-    assert bare == {name: 1 for name in LETTERS}
-    assert collections.Counter(len(collect.marks_of(item)) for item in labels) == {0: 45, 1: 168, 2: 12}
+    assert bare == {name: 1 for name in LETTERS} | {"hyarmen": 5, "silme": 4, "esse": 5}
+    assert collections.Counter(len(collect.marks_of(item)) for item in labels) == {0: 56, 1: 157, 2: 12}
     letters = collections.defaultdict(list)
     for item in labels:
         carried = collect.marks_of(item)
         assert collect.allowed(item["letter"], carried)
+        assert collect.without_marks_above(item) == item
         assert all(MARKS[name] == position for position, name in carried.items())
         for name in carried.values():
             letters[name].append(item["letter"])
-    on_letters = {name: len(set(on)) for name, on in letters.items()}
-    assert on_letters == {name: collect.MARK_TIMES for name in MARKS}
+    for name, on in letters.items():
+        assert len(on) == len(set(on)), f"{name} is on a letter twice"
+        assert 10 <= len(on) <= collect.MARK_TIMES, name
+    assert set(letters) == set(MARKS)
+
+
+def test_hyarmen_and_upright_silme_and_esse_carry_no_mark_above():
+    carried = {"above": "acute", "bar_above": "bar_above", "below": "dot_below"}
+    for letter in ("hyarmen", "silme", "esse"):
+        assert collect.marks_of(collect.without_marks_above(collect.label(letter, carried))) == {
+            "below": "dot_below"
+        }
+    for letter in ("silme_nuquerna", "esse_nuquerna", "yanta"):
+        assert collect.marks_of(collect.without_marks_above(collect.label(letter, carried))) == carried
 
 
 @pytest.fixture(scope="module")

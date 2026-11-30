@@ -11,8 +11,9 @@ which git ignores, since the models are traced from the fonts, as pen matching's
 letter, 225. Of each letter's five, one is bare and four carry marks. Each of the 16 marks is on 12 of those
 180 marked drawings, each time on a different letter. Only 12 of them carry two marks, since two are rare in
 writing, and the rest one. The marks keep the generator's rules (allowed), and every letter carrying them has
-room for them on the board, as some font draws it. Each network's prompts come in a random order, so that a
-class's drawings are spread out.
+room for them on the board, as some font draws it. Hyarmen and upright silme and esse carry no mark above, so
+the 11 drawings of them dealt one are bare instead (NO_MARK_ABOVE). Each network's prompts come in a random
+order, so that a class's drawings are spread out.
 
 **Models** (Mark, 2026-11-30): each prompt's model is one of the class's sources, its stroke definition or one
 font's glyph traced to its centre lines (generate.sources), as the training pictures start before they are
@@ -23,13 +24,14 @@ own guide lines beside the board, never under it, so that Mark's drawings aren't
 """
 
 import collections
+import itertools
 import json
 import sys
 from functools import cache
 
 import numpy as np
 
-from . import generate, marks, paths, reference, strokes
+from . import generate, marks, paths, reference, strokes, vary
 
 SETS = ("test", "finetune")
 NETWORKS = ("runes", "tengwar")
@@ -44,6 +46,15 @@ MARKED = 4  # of each letter's five, the drawings that carry marks
 MARK_TIMES = 12
 DOUBLES = 12
 TRIES = 200  # random tries at dealing the marks onto the letters' drawings
+
+# Letters that never carry a mark above, with the bar or the hook above, in the hand-drawn set: writers turn
+# silme and esse upside down, as silme nuquerna and esse nuquerna, to make room for one, and hyarmen seldom
+# takes one (Mark, 2026-11-30). A drawing of one dealt a mark above is drawn without it.
+NO_MARK_ABOVE = {"hyarmen", "silme", "esse"}
+
+# Sources never shown as a model: Constructium's hook above is a small wave whose wiggles are thinner than the
+# pen, so drawn with the pen it is a lumpy, wavering bar (Mark, 2026-11-30). A model shows another font's.
+NOT_MODELS = {("hook_above", "Constructium (definition)")}
 
 
 def label(letter, marks_):
@@ -63,6 +74,13 @@ def allowed(letter, marks_):
     if "hook" in marks_ and (letter not in marks.HOOK_LETTERS or {"bar_below", "below"} & marks_.keys()):
         return False
     return not {"bar_above", "hook_above"} <= marks_.keys()
+
+
+def without_marks_above(label_):
+    """A Tengwar label with any mark above taken off, if its letter is in NO_MARK_ABOVE."""
+    if label_["letter"] not in NO_MARK_ABOVE:
+        return label_
+    return {**label_, **{position: None for position in POSITIONS if marks.SLOTS[position] == "above"}}
 
 
 def deal(letters, rng, fits):
@@ -124,39 +142,55 @@ def font_of(source):
     return source.label.split(" (")[0]
 
 
-def tengwar_model(letter, marks_, source):
+def tengwar_model(letter, marks_, source, tidy=True):
     """A model of a letter carrying marks, {position: mark}, from one of the letter's sources: each mark from
     the same font where it has one, else from its stroke definition, placed as the generator places it,
     unvaried, at the font's own places where it has them. Returns the strokes and {"letter": source label,
-    position: source label}, or None if a mark has no room on the board."""
+    position: source label}, or None if a mark has no room.
+
+    `tidy` passes over the sources in NOT_MODELS, and smooths a curl as the training pictures' are, since the
+    traces of Constructium's bold curls wobble. A tidied mark can be bigger, and have no room where the mark
+    as traced has, so then each mark's other sources are tried in turn."""
     font = font_of(source)
-    used, placed = {"letter": source}, {}
+    choices = []
     for position, name in marks_.items():
         options = generate.sources("tengwar", name)
         if position == "hook":
             form = strokes.unicode_name(marks.hook_form(letter))
             options = [s for s in options if s.char == form] or options
-        used[position] = next((s for s in options if font_of(s) == font), options[0])
-        placed[position] = used[position].strokes
-    hook_end = None
-    if "hook" in used:
-        ends = [s[i] for s in used["hook"].strokes for i in (0, -1)]
-        hook_end = np.array(max(ends, key=lambda p: p[1]))
+        if tidy:
+            options = [s for s in options if (name, s.label) not in NOT_MODELS]
+        first = next((s for s in options if font_of(s) == font), options[0])
+        choices.append([first, *(s for s in options if s is not first)] if tidy else [first])
     every = {slot: marks.places().get((letter, slot), []) for slot in SLOTS}
     own = {slot: [p for p in places if p.font == font] or places for slot, places in every.items()}
-    for places in (own, every):
-        rng = generate.random("collect", letter, *sorted(marks_.values()), source.label)
-        drawn, left_out = marks.composed(
-            letter, source.strokes, placed, rng, amount=0, places_=places, hook_end=hook_end
-        )
-        if not left_out:
-            return drawn, {key: s.label for key, s in used.items()}
+    for picked in itertools.product(*choices):
+        used = {"letter": source, **dict(zip(marks_, picked, strict=True))}
+        placed = {}
+        for position, name in marks_.items():
+            placed[position] = used[position].strokes
+            if tidy and name in generate.CURLS:
+                rng = generate.random("collect", name, used[position].label)
+                curl = generate.CURLS[name]
+                placed[position] = vary.vary(placed[position], "tengwar", rng, 0, on_lines=False, curl=curl)
+        hook_end = None
+        if "hook" in used:
+            ends = [s[i] for s in used["hook"].strokes for i in (0, -1)]
+            hook_end = np.array(max(ends, key=lambda p: p[1]))
+        for places in (own, every):
+            rng = generate.random("collect", letter, *sorted(marks_.values()), source.label)
+            drawn, left_out = marks.composed(
+                letter, source.strokes, placed, rng, amount=0, places_=places, hook_end=hook_end
+            )
+            if not left_out:
+                return drawn, {key: s.label for key, s in used.items()}
     return None
 
 
 @cache
 def _fits(letter, marks_):
-    return any(tengwar_model(letter, dict(marks_), s) for s in generate.sources("tengwar", letter))
+    sources = generate.sources("tengwar", letter)
+    return any(tengwar_model(letter, dict(marks_), s, tidy=False) for s in sources)
 
 
 def fits(letter, marks_):
@@ -182,7 +216,7 @@ def dealt(set_):
         if network == "runes":
             labels = [row["class"] for row in reference.runes() for _ in range(PER_CLASS)]
         else:
-            labels = tengwar_labels(rng, fits)
+            labels = [without_marks_above(item) for item in tengwar_labels(rng, fits)]
         result[network] = [{"id": i, "label": labels[j]} for i, j in enumerate(rng.permutation(len(labels)))]
     return result
 
@@ -214,7 +248,7 @@ def dumped(listing):
 def with_models(listing):
     """The prompts with a model each: {id, label, model, strokes}. A class's prompts take its sources in a
     random order, round again when it has fewer than PER_CLASS, and a Tengwar prompt passes over any source of
-    its letter that has no room for its marks."""
+    its letter that has no room for its marks, tidied if any has room for them so, else as traced."""
     result = {"set": listing["set"]}
     for network in NETWORKS:
         rng = generate.random("collect", listing["set"], network, "models")
@@ -231,11 +265,9 @@ def with_models(listing):
             if network == "runes":
                 drawn, model = in_turn[0].strokes, in_turn[0].label
             else:
-                drawn = None
-                for source in in_turn:
-                    if found := tengwar_model(name, marks_of(label_), source):
-                        drawn, model = found
-                        break
+                carried = marks_of(label_)
+                tries = (tengwar_model(name, carried, s, tidy) for tidy in (True, False) for s in in_turn)
+                drawn, model = next((found for found in tries if found), (None, None))
                 if drawn is None:
                     raise ValueError(f"no source of {name} has room for prompt {prompt['id']}'s marks")
             made.append({**prompt, "model": model, "strokes": centred(drawn)})
