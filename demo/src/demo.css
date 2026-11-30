@@ -1,6 +1,60 @@
-[data-demo] .dk-stage-content img {
+/*
+ * Wide frames: the stage keeps the manifest's height, but shrinks to fit in the window, with a little
+ * room below it, as in Judging the Journey. On the site, the window is what the page leaves below its
+ * title (--dk-fit-height, which the site sets); standalone, it is the whole window.
+ */
+@container (min-width: 48rem) {
+  [data-demo] .dk-stage {
+    height: max(22rem, min(var(--dk-stage-height), var(--dk-fit-height, 100dvh) - 1rem));
+  }
+}
+
+/* Phones: the stage is square rather than the kit's 16:9, so the board leaves room to draw. */
+@container (max-width: 47.99rem) {
+  [data-demo] .dk-stage {
+    aspect-ratio: 1;
+  }
+}
+
+/* The drawing board fills the stage, with its buttons in the top right corner. Drawing on it doesn't
+   scroll the page or select text. */
+[data-demo] .tw-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+[data-demo] .tw-board-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+[data-demo] .tw-board-tools {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  gap: var(--space-2);
+}
+
+[data-demo] .tw-icon-button {
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+[data-demo] .tw-icon-button svg {
+  display: block;
+}
+
+[data-demo] .dk-button:disabled {
+  color: var(--color-muted);
+  cursor: default;
+  opacity: 0.6;
 }

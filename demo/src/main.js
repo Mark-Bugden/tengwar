@@ -1,25 +1,35 @@
-// The stub: the kit's frame around a still image, until the Glyph tab is built (step 5 of the plan).
+// The demo's entry point. Vite bundles it with the kit and the CSS into demo.js and demo.css.
+//
+// For now the stage is the drawing board alone, with the guide lines of the script chosen in the rail
+// (step 4 of the plan). The Glyph tab is built around it in step 5.
 
 import manifest from 'virtual:manifest';
-import { mount } from '@mark-bugden/demo-kit';
+import { mount, select } from '@mark-bugden/demo-kit';
 import '@mark-bugden/demo-kit/tokens.scoped.css';
 import '@mark-bugden/demo-kit/frame.css';
 import './demo.css';
+import { createBoard } from './board.js';
+import { SCRIPTS } from './guides.js';
 
-// static.webp sits beside demo.js in the bundle; `npm run dev` serves it from the page's folder.
-const base = import.meta.env.DEV ? document.baseURI : import.meta.url;
+const script = select({
+  label: 'Script',
+  options: Object.entries(SCRIPTS).map(([value, { label }]) => ({ label, value })),
+  value: 'tengwar',
+});
 
-const frame = mount({
+let board = null;
+
+mount({
   el: document.querySelector(`[data-demo="${manifest.slug}"]`),
   manifest,
+  controls: { script },
   status: 'Coming soon: this demo is a stub.',
+  render({ stage, values }) {
+    const { network } = SCRIPTS[values.script];
+    if (!board) {
+      board = createBoard({ network });
+      stage.append(board.el);
+    }
+    board.network = network;
+  },
 });
-
-const still = document.createElement('img');
-Object.assign(still, {
-  src: new URL('static.webp', base).href,
-  alt: 'Placeholder image: an Anglo-Saxon rune drawn on a dark board, and the same drawing as a 48 × 48 pixel grid.',
-  width: 1200,
-  height: 675,
-});
-frame.stage.append(still);

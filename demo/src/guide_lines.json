@@ -1,0 +1,12 @@
+{
+  "size": 48,
+  "pen": 2.5,
+  "runes": {
+    "lines": {"base": 0, "top": 1},
+    "frame": {"bottom": -0.15, "top": 1.15}
+  },
+  "tengwar": {
+    "lines": {"descender": -0.75, "base": 0, "body": 1, "ascender": 1.75},
+    "frame": {"bottom": -0.95, "top": 1.95}
+  }
+}
