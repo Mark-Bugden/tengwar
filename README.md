@@ -4,14 +4,14 @@ One browser demo that recognises hand-drawn Tengwar and both kinds of Tolkien's 
 
 The title and the slug, `tengwar`, are both open questions in the plan.
 
-**Status:** set up, as of November 2026. The demo is a stub. Both networks are trained on synthetic pictures, and the drawing board is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
+**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. Turning a drawing into the networks' picture is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
 | [`demo/`](demo/) | The interactive demo for [mark-bugden.com](https://mark-bugden.com/), built with [demo-kit](https://github.com/Mark-Bugden/demo-kit). Its README explains how to run and build it. |
-| [`reference/`](reference/) | The hand-checked tables from step 1: the shapes each network learns, and the reading tables for The Hobbit's runes and the Erebor Cirth. Its README gives the sources. Also the board's guide lines, which the generator and the board share. |
+| [`reference/`](reference/) | The hand-checked tables from step 1: the shapes each network learns, and the reading tables for The Hobbit's runes and the Erebor Cirth. Its README gives the sources. Also the board's guide lines, which the generator and the board share; the demo keeps a copy, which a test keeps the same. |
 | [`strokes/`](strokes/) | Every class as pen strokes, traced from fonts, for the glyph generator. Its README says how they were made. |
 | [`src/tengwar/`](src/tengwar/) | Python: the glyph generator (step 2), the networks' training and export (step 3), and a loader for `reference/`. |
 | [`tests/`](tests/) | Python tests. |
@@ -24,6 +24,13 @@ The Python side uses [uv](https://docs.astral.sh/uv/):
 ```sh
 uv sync
 uv run pytest
+```
+
+The demo's tests use Node's own test runner:
+
+```sh
+cd demo
+npm test
 ```
 
 ## Training the networks

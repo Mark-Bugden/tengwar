@@ -1,4 +1,5 @@
-"""Checks on the repository: the slug agrees wherever the site reads it, and git ignores what it should."""
+"""Checks on the repository: the slug agrees wherever the site reads it, the demo draws the generator's guide
+lines, and git ignores what it should."""
 
 import json
 import re
@@ -32,6 +33,11 @@ def test_the_kit_is_pinned_to_a_tag_that_matches_the_manifest():
     match = re.fullmatch(r"github:Mark-Bugden/demo-kit#v(\d+\.\d+\.\d+)", pin)
     assert match, f"the kit must be pinned to a release tag, not {pin}"
     assert match[1] == MANIFEST["kitVersion"]
+
+
+def test_the_board_draws_the_guide_lines_the_generator_uses():
+    # The demo can't import from outside demo/, so it keeps a copy.
+    assert read_json(DEMO / "src" / "guide_lines.json") == read_json(ROOT / "reference" / "guide_lines.json")
 
 
 def ignored(relative):

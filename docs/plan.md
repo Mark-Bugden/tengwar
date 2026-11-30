@@ -442,7 +442,17 @@ The tables are in [`reference/`](../reference/README.md), whose README gives eac
 
 ### 4. Drawing board
 
-- [ ] Add the guide lines to the board. They come before the collection mode, because Mark's drawings must be made on the same lines as visitors'.
+- [x] Add the guide lines to the board. They come before the collection mode, because Mark's drawings must be made on the same lines as visitors'.
+  - **The board** (`demo/src/board.js`) is a canvas that fills the stage for now; step 5 builds the Glyph tab around it. The visitor draws with a mouse, a finger or a pen. Each stroke is recorded as points in the guide lines' units, as the generator's strokes are (`demo/src/drawing.js`), so box 2 can redraw it as the network's picture. A tap is a dot. Undo takes away the last stroke, and Clear takes away all of them. Drawing on the board doesn't scroll the page.
+  - **The lines** are drawn where `reference/guide_lines.json` puts them. The demo can't import files from outside `demo/`, so it keeps a copy, `demo/src/guide_lines.json`, and a Python test checks that the two are the same. Tengwar has four lines: the baseline and the top of the letter body are solid, and the lines for stems above and below are dashed. Runes have two solid lines. They use the kit's colour for reference lines.
+  - **The board's height is the picture's strip:** from −0.95 to 1.95 for Tengwar and from −0.15 to 1.15 for runes. So nothing can be drawn above or below what the network sees. Across, the board is as wide as the stage.
+  - **The ink is as wide as the network's pen**, 2.5 of the picture's 48 pixels, scaled to the board: 25 pixels on a board 480 pixels tall. So a mark that touches its letter on the board also touches it in the picture, and the person drawing can see that.
+  - **The script selector** in the rail offers Tengwar, Cirth and Anglo-Saxon runes, the names this plan uses. Switching between Tengwar and either rune system clears the board. Switching between the two rune systems keeps the drawing, since they share the lines. The Tengwar modes come with the readings. The rail's and buttons' labels ("Script", "Undo", "Clear") are placeholders until Mark gives his own.
+  - **The stage** shrinks to fit the window, as Judging the Journey's does. On phones it is square rather than the kit's 16:9, so there's room to draw.
+  - **Checked in Edge** with Playwright: drawing with the mouse, both themes, a phone with touch, and the demo embedded as the site embeds it, with no console errors. On the phone, a finger dragging up the board draws a stroke and doesn't scroll the page, though the same drag on the title does.
+  - **Tests** (`demo/test/`, with Node's test runner, now a job in the Tests workflow, as in Judging the Journey): Tengwar has four lines and runes two, all inside the picture's strip; the board shows that strip from top to bottom, and points convert to board units and back; the ink is as wide as the pen; a tap is a dot, points too close together are left out, and Undo and Clear take away strokes. `tests/test_repo.py` checks the demo's copy of the guide lines.
+  - The bundle is 86.8 KB. The demo's version is 0.2.0.
+  - **Mark tried the board** (2026-11-30): Tengwar letters with marks, and runes. He found nothing wrong.
 - [ ] Add preprocessing, taking each drawing's size and height from the lines. If a drawing strays far outside them, size it by its ink instead.
 - [ ] Add the collection mode.
 - [ ] Draw the hand-drawn set.
@@ -516,7 +526,7 @@ The largest risk is the gap between synthetic training data and real handwriting
 - [x] The full list of Tengwar marks in the three modes, including hooks for a following s (step 1). 16 marks in 6 positions, including the s-hook (Mark, 2026-11-29).
 - [ ] The slug: `tengwar` matches the folder, but the project covers runes too.
 - [ ] Which method draws the evidence overlay (step 6).
-- [ ] How to frame a drawing whose marks go beyond the guide lines (step 4). The picture runs 0.2 beyond the outer lines, so a mark below a letter that reaches the bottom line, such as the long carrier, or above a tall silme or esse, may not fit. Step 2's generator leaves such marks out (see box 5). So do 16% of the stacks of two marks in the Tengwar network's pictures, since step 3 put a gap between stacked marks (step 3, box 2).
+- [ ] How to frame a drawing whose marks go beyond the guide lines (step 4). The picture runs 0.2 beyond the outer lines, so a mark below a letter that reaches the bottom line, such as the long carrier, or above a tall silme or esse, may not fit. Step 2's generator leaves such marks out (see box 5). So do 16% of the stacks of two marks in the Tengwar network's pictures, since step 3 put a gap between stacked marks (step 3, box 2). The board ends where the picture does (step 4, box 1), so such a mark can't be drawn beyond the picture, only made smaller or closer to fit on the board.
 - [x] Should visitors be able to contribute drawings, and where would those be stored? No (Mark, 2026-11-29): the site's demos have no server, analytics or cookies, so drawings come only from the local collection mode.
 
 ## Sources
