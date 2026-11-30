@@ -49,13 +49,22 @@ def ignored(relative):
 
 @pytest.mark.parametrize(
     "path",
-    [".env", ".venv/", "demo/node_modules/", "demo/dist/", "fonts/Constructium.ttf", "data/samples/x.png"],
+    [
+        ".env",
+        ".venv/",
+        "demo/node_modules/",
+        "demo/dist/",
+        "fonts/Constructium.ttf",
+        "data/samples/x.png",
+        "data/collect/test.json",
+    ],
 )
 def test_secrets_build_output_fonts_and_generated_images_are_ignored(path):
     assert ignored(path)
 
 
-# The demo's runtime files must be committed, since CI builds the demo without running the pipeline.
+# The demo's runtime files must be committed, since CI builds the demo without running the pipeline, and so
+# must Mark's drawings, which can't be made again.
 @pytest.mark.parametrize(
     "path",
     [
@@ -67,7 +76,10 @@ def test_secrets_build_output_fonts_and_generated_images_are_ignored(path):
         "reference/guide_lines.json",
         "strokes/runes.json",
         "strokes/tengwar.json",
+        "drawings/test/runes.jsonl",
+        "drawings/test/tengwar.jsonl",
+        "drawings/finetune/tengwar.jsonl",
     ],
 )
-def test_lockfiles_and_the_demos_runtime_files_are_tracked(path):
+def test_lockfiles_the_demos_runtime_files_and_the_drawings_are_tracked(path):
     assert not ignored(path)

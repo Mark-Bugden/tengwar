@@ -10,3 +10,5 @@ FONTS = ROOT / "fonts"  # the downloaded fonts: ignored by git, made by `python 
 SAMPLES = ROOT / "data" / "samples"  # sample sheets for checking by eye: ignored by git
 PICTURES = ROOT / "data" / "pictures"  # the training pictures: ignored by git
 MODELS = ROOT / "data" / "model"  # the trained networks, their scores and exported weights: ignored by git
+COLLECT = ROOT / "data" / "collect"  # the collection page's prompts, with fonts' traces: ignored by git
+DRAWINGS = ROOT / "drawings"  # Mark's hand-drawn set, which the collection page saves: committed

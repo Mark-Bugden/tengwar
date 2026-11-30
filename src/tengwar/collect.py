@@ -1,0 +1,235 @@
+"""The collection page's prompts, and Mark's saved drawings (step 4, box 3).
+
+Mark draws the hand-drawn set on the collection page (demo/collect/), which runs only on his machine, under
+`npm run collect`, and saves each drawing as one line of drawings/<set>/<network>.jsonl. This module makes the
+page's prompts: which glyph to draw, and a model of it to show beside the board. `python -m tengwar.collect`
+writes them to data/collect/, which git ignores, since the models are traced from the fonts, as pen matching's
+sources are. They come out the same each time.
+
+**The test set** (Mark, 2026-11-30) is five drawings of each rune shape, 340, and five of each Tengwar
+letter, 225. Of each letter's five, one is bare and four carry marks. Each of the 16 marks is on 15 of those
+180 marked drawings, each time on a different letter; a third of them carry two marks and the rest one. The
+marks keep the generator's rules (allowed), and every letter carrying them has room for them on the board, as
+some font draws it. Each network's prompts come in a random order, so that a class's drawings are spread out.
+
+**Models** (Mark, 2026-11-30): each prompt's model is one of the class's sources, its stroke definition or one
+font's glyph traced to its centre lines (generate.sources), as the training pictures start before they are
+varied. A class's five prompts take its sources in a random order, round again when it has fewer than five.
+A Tengwar model's marks come from the letter's font where it has them, else from their stroke definitions,
+and are placed as the generator places them, unvaried. The page draws a model with the board's pen, on its
+own guide lines beside the board, never under it, so that Mark's drawings aren't traced.
+"""
+
+import json
+import sys
+from functools import cache
+
+import numpy as np
+
+from . import generate, marks, paths, reference, strokes
+
+SETS = ("test", "finetune")
+NETWORKS = ("runes", "tengwar")
+POSITIONS = list(marks.SLOTS)  # above, bar_above, hook_above, bar_below, below, hook
+SLOTS = ("above", "below", "inside", "hook")
+
+PER_CLASS = 5  # drawings of each rune shape and each Tengwar letter in the test set
+MARKED = 4  # of each letter's five, the drawings that carry marks
+MARK_TIMES = 15  # how many marked drawings carry each mark, each on a different letter
+DOUBLES = 60  # how many of the 180 marked drawings carry two marks
+TRIES = 200  # random tries at dealing the marks onto the letters' drawings
+
+
+def label(letter, marks_):
+    """A Tengwar drawing's label: the letter, and the mark in each position, None where there's none."""
+    return {"letter": letter, **{position: marks_.get(position) for position in POSITIONS}}
+
+
+def marks_of(label_):
+    """The marks in a Tengwar label, as {position: mark}."""
+    return {position: label_[position] for position in POSITIONS if label_[position]}
+
+
+def allowed(letter, marks_):
+    """Whether a letter may carry these marks, {position: mark}, by the generator's rules: the s-hook only on
+    the letters that carry it, and not with a mark below, where it hangs; and never the bar and the hook above
+    together."""
+    if "hook" in marks_ and (letter not in marks.HOOK_LETTERS or {"bar_below", "below"} & marks_.keys()):
+        return False
+    return not {"bar_above", "hook_above"} <= marks_.keys()
+
+
+def deal(letters, rng, fits):
+    """One random try at dealing the marks onto the letters' marked drawings. Returns [(letter, {position:
+    mark})], MARKED for each letter, or None if it got stuck.
+
+    The marks that don't go above are dealt first, and each drawing that carries two marks gets one of them
+    before any drawing gets a second, since no drawing carries two marks above. The marks above then fill the
+    rest, one to each drawing."""
+    positions = marks.positions()
+    drawings = [(letter, {}) for letter in letters for _ in range(MARKED)]
+    sizes = [1] * len(drawings)
+    for i in rng.choice(len(drawings), DOUBLES, replace=False):
+        sizes[i] = 2
+    below = [name for name in positions if positions[name] != "above" for _ in range(MARK_TIMES)]
+    above = [name for name in positions if positions[name] == "above" for _ in range(MARK_TIMES)]
+    deck = [below[i] for i in rng.permutation(len(below))] + [above[i] for i in rng.permutation(len(above))]
+    on = {name: set() for name in positions}  # the letters each mark is already on
+    for name in deck:
+        position = positions[name]
+        open_ = [
+            i
+            for i, (letter, carried) in enumerate(drawings)
+            if len(carried) < sizes[i]
+            and position not in carried
+            and letter not in on[name]
+            and allowed(letter, {**carried, position: name})
+            and fits(letter, {**carried, position: name})
+        ]
+        empty_doubles = [i for i in open_ if sizes[i] == 2 and not drawings[i][1]]
+        if position != "above" and empty_doubles:
+            open_ = empty_doubles
+        if not open_:
+            return None
+        letter, carried = drawings[open_[rng.integers(len(open_))]]
+        carried[position] = name
+        on[name].add(letter)
+    return drawings
+
+
+def tengwar_labels(rng, fits):
+    """The test set's Tengwar labels: for each letter, one bare and MARKED carrying marks. `fits(letter,
+    marks_)` says whether a letter has room for marks on the board."""
+    letters = [row["class"] for row in reference.tengwar_letters()]
+    for _ in range(TRIES):
+        drawings = deal(letters, rng, fits)
+        if drawings is not None:
+            break
+    else:
+        raise RuntimeError(f"no way found to deal the marks in {TRIES} tries")
+    marked = {}
+    for letter, carried in drawings:
+        marked.setdefault(letter, []).append(label(letter, carried))
+    return [item for letter in letters for item in [label(letter, {}), *marked[letter]]]
+
+
+def font_of(source):
+    """The font a source comes from: its label without "(definition)"."""
+    return source.label.split(" (")[0]
+
+
+def tengwar_model(letter, marks_, source):
+    """A model of a letter carrying marks, {position: mark}, from one of the letter's sources: each mark from
+    the same font where it has one, else from its stroke definition, placed as the generator places it,
+    unvaried, at the font's own places where it has them. Returns the strokes and {"letter": source label,
+    position: source label}, or None if a mark has no room on the board."""
+    font = font_of(source)
+    used, placed = {"letter": source}, {}
+    for position, name in marks_.items():
+        options = generate.sources("tengwar", name)
+        if position == "hook":
+            form = strokes.unicode_name(marks.hook_form(letter))
+            options = [s for s in options if s.char == form] or options
+        used[position] = next((s for s in options if font_of(s) == font), options[0])
+        placed[position] = used[position].strokes
+    hook_end = None
+    if "hook" in used:
+        ends = [s[i] for s in used["hook"].strokes for i in (0, -1)]
+        hook_end = np.array(max(ends, key=lambda p: p[1]))
+    every = {slot: marks.places().get((letter, slot), []) for slot in SLOTS}
+    own = {slot: [p for p in places if p.font == font] or places for slot, places in every.items()}
+    for places in (own, every):
+        rng = generate.random("collect", letter, *sorted(marks_.values()), source.label)
+        drawn, left_out = marks.composed(
+            letter, source.strokes, placed, rng, amount=0, places_=places, hook_end=hook_end
+        )
+        if not left_out:
+            return drawn, {key: s.label for key, s in used.items()}
+    return None
+
+
+@cache
+def _fits(letter, marks_):
+    return any(tengwar_model(letter, dict(marks_), s) for s in generate.sources("tengwar", letter))
+
+
+def fits(letter, marks_):
+    """Whether some font's letter has room on the board for these marks."""
+    return _fits(letter, tuple(sorted(marks_.items())))
+
+
+def centred(drawn):
+    """Strokes moved across so that the middle of their ink is at 0, rounded to a thousandth."""
+    xs = [x for stroke in drawn for x, _ in stroke]
+    middle = (min(xs) + max(xs)) / 2
+    return [[[round(float(x) - middle, 3), round(float(y), 3)] for x, y in stroke] for stroke in drawn]
+
+
+def rune_prompts(rng):
+    """PER_CLASS prompts of each rune shape, {label, model, strokes}, a class's taking its sources in turn."""
+    result = []
+    for name in (row["class"] for row in reference.runes()):
+        options = generate.sources("runes", name)
+        order = rng.permutation(len(options))
+        for k in range(PER_CLASS):
+            source = options[order[k % len(options)]]
+            result.append({"label": name, "model": source.label, "strokes": centred(source.strokes)})
+    return result
+
+
+def tengwar_prompts(rng):
+    """The test set's Tengwar prompts, {label, model, strokes}. A letter's prompts take its sources in turn,
+    passing over any whose letter has no room for the prompt's marks."""
+    labels = tengwar_labels(rng, fits)
+    result = []
+    for k, label_ in enumerate(labels):  # each letter's PER_CLASS labels in a row
+        letter = label_["letter"]
+        options = generate.sources("tengwar", letter)
+        turn = k % PER_CLASS
+        if turn == 0:
+            order = rng.permutation(len(options))
+        for step in range(len(options)):
+            made = tengwar_model(letter, marks_of(label_), options[order[(turn + step) % len(options)]])
+            if made:
+                break
+        drawn, model = made
+        result.append({"label": label_, "model": model, "strokes": centred(drawn)})
+    return result
+
+
+def prompts(set_="test"):
+    """The collection page's prompts for one set: {"set", "runes": [...], "tengwar": [...]}, each prompt
+    {id, label, model, strokes}, numbered in the order the page asks for them."""
+    if set_ != "test":
+        raise ValueError(f"only the test set's prompts are decided, not {set_!r}'s")
+    result = {"set": set_}
+    for network, make in (("runes", rune_prompts), ("tengwar", tengwar_prompts)):
+        rng = generate.random("collect", set_, network)
+        made = make(rng)
+        result[network] = [{"id": i, **made[j]} for i, j in enumerate(rng.permutation(len(made)))]
+    return result
+
+
+def drawings(set_, network):
+    """Mark's saved drawings of one set for one network, in the order he drew them, as the collection page
+    saved them: {set, network, prompt, label, model, strokes, pointer, board, drawn}."""
+    path = paths.DRAWINGS / set_ / f"{network}.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    set_ = args[0] if args else "test"
+    made = prompts(set_)
+    paths.COLLECT.mkdir(parents=True, exist_ok=True)
+    out = paths.COLLECT / f"{set_}.json"
+    out.write_text(json.dumps(made, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    counts = f"{len(made['runes'])} rune and {len(made['tengwar'])} Tengwar prompts"
+    print(f"wrote {out.relative_to(paths.ROOT)}: {counts}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

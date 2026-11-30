@@ -6,9 +6,14 @@ The interactive demo for this project. It is built with [demo-kit](https://githu
 
 ```sh
 npm install
-npm run dev
-npm test       # the tests in test/, with Node's own test runner
+npm run dev       # the demo
+npm run collect   # the collection page for Mark's drawings (see below)
+npm test          # the tests in test/, with Node's own test runner
 ```
+
+## The collection page
+
+`npm run collect` serves `collect/` on this machine alone, for drawing the hand-drawn set. The repo's README says how to make its prompts first. It reads `vite.config.js`, which stays as the kit's template has it, through `vite.collect.js`, which adds the handler that saves each drawing. `npm run build` builds `index.html` alone, so the collection page never reaches the bundle. Changing it still counts as a change to the demo, so its PR bumps `version`.
 
 ## Build and check the bundle
 
@@ -31,5 +36,6 @@ The files to edit:
 | `src/drawing.js` | The strokes, as the board records them, in the guide lines' units. |
 | `src/demo.css` | The demo's styles. Every selector goes through `[data-demo]`. |
 | `test/` | Tests of the code that doesn't need a browser. |
+| `collect/`, `vite.collect.js` | The collection page, which saves Mark's drawings into the repo's `drawings/` folder: the page (`page.js`), the dev server's handler that saves them (`server.js`, `store.js`), and Vite's setup for it, which adds the handler to `vite.config.js`'s. |
 | `public/data/`, `public/model/` | Runtime files: the glyph outlines and the networks' weights, as JSON. |
 | `public/static.webp`, `thumb.webp`, `og.jpg` | Images. For now, a placeholder drawn in code. |
