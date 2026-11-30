@@ -59,7 +59,12 @@ TENGWAR_FONTS = [
 #
 # Alco Sans draws the s-hook as a long bar along the baseline, ending in a short tick, made to join the next
 # letter rather than to hang from the bow, so it is left out (step 2, box 5).
+#
+# Alcarin Tengwar's hook above is a bar whose left end curls up and right end turns down in thin, tapering
+# strokes. Its trace loses both ends and is a flat bar, the bar above's shape. Mark found it as a model on the
+# collection page (2026-11-30, step 4).
 SKIP = {
+    ("Alcarin Tengwar", "hook_above"),
     ("Constructium", "certh_55a"),
     ("Constructium", "certh_56a"),
     ("Tengwar Formal CSUR", "breve"),

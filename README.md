@@ -4,16 +4,17 @@ One browser demo that recognises hand-drawn Tengwar and both kinds of Tolkien's 
 
 The title and the slug, `tengwar`, are both open questions in the plan.
 
-**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. The demo turns a drawing into the networks' picture, and the collection mode for Mark's drawings is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
+**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. The demo turns a drawing into the networks' picture. The collection page for Mark's drawings is built, and his test set is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
-| [`demo/`](demo/) | The interactive demo for [mark-bugden.com](https://mark-bugden.com/), built with [demo-kit](https://github.com/Mark-Bugden/demo-kit). Its README explains how to run and build it. |
+| [`demo/`](demo/) | The interactive demo for [mark-bugden.com](https://mark-bugden.com/), built with [demo-kit](https://github.com/Mark-Bugden/demo-kit). Its README explains how to run and build it. Also the collection page for Mark's drawings, `demo/collect/`, which runs only on his machine and never goes into the bundle. |
 | [`reference/`](reference/) | The hand-checked tables from step 1: the shapes each network learns, and the reading tables for The Hobbit's runes and the Erebor Cirth. Its README gives the sources. Also the board's guide lines, which the generator and the board share; the demo keeps a copy, which a test keeps the same. |
 | [`strokes/`](strokes/) | Every class as pen strokes, traced from fonts, for the glyph generator. Its README says how they were made. |
 | [`src/tengwar/`](src/tengwar/) | Python: the glyph generator (step 2), the networks' training and export (step 3), and a loader for `reference/`. |
+| [`drawings/`](drawings/) | Mark's hand-drawn glyphs, the test set and the fine-tuning set, kept apart. Its README gives the file format. |
 | [`tests/`](tests/) | Python tests, and a fixture of drawings and their pictures that the demo's tests share. |
 | [`docs/`](docs/) | The plan, and notes on the Tengwar modes for step 8. |
 
@@ -32,6 +33,19 @@ The demo's tests use Node's own test runner:
 cd demo
 npm test
 ```
+
+## Drawing the hand-drawn set
+
+The collection page shows which glyph to draw, with a model of it beside the board, and saves each drawing into [`drawings/`](drawings/) as soon as it's done. The list of what to draw is committed in [`drawings/test/prompts.json`](drawings/test/prompts.json). Each prompt's model is traced from the fonts, so download those first, then add the models (about 20 seconds) and start the page:
+
+```sh
+uv run python -m tengwar.fonts
+uv run python -m tengwar.collect
+cd demo
+npm run collect
+```
+
+It opens at `http://localhost:5173/collect/`, and only this machine can reach it. Choose Runes or Tengwar in the rail, draw the glyph shown, and press Enter or "Save and next". "Take back the last" removes the last drawing saved, to draw it again. The page carries on where it left off, and the drawings are committed like any other change.
 
 ## Training the networks
 
