@@ -11,7 +11,8 @@ pictures come out however many processes make them.
 
 A Tengwar picture is a letter carrying random marks, placed in code (generate.sample_marked), with each
 position carrying a mark as often as MARK_MIX says. Its label is the letter and the mark in each of the six
-positions, or NONE: a mark left out of the picture for lack of room is NONE too.
+positions, or NONE: a mark left out of the picture for lack of room is NONE too. The drawing is also made a
+little taller or shorter, and raised or lowered, as a hand misses the guide lines (warp.off_lines, step 4).
 """
 
 import hashlib
@@ -124,7 +125,7 @@ def make_chunk(task):
             label = {"shape": index["shape"][name]}
         else:
             chosen = generate.random_marks(name, rng, MARK_MIX)
-            picture, used = generate.sample_marked(name, chosen, rng)
+            picture, used = generate.sample_marked(name, chosen, rng, off_lines=True)
             source = used["letter"]
             label = {"letter": index["letter"][name]}
             for position in index:

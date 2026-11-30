@@ -67,3 +67,40 @@ def test_the_pen_keeps_its_width():
         length = sum(np.linalg.norm(np.diff(np.array(s), axis=0), axis=1).sum() for s in strokes) * px
         width = (ink - np.pi * (PEN / 2) ** 2) / length  # less the round ends
         assert abs(width - PEN) < 0.15 * PEN, seed
+
+
+def test_off_lines_keeps_the_shape_standing_on_the_baseline_within_its_range():
+    stem_and_arm = [[(0.0, 0.0), (0.0, 1.0)], [(0.0, 1.0), (0.5, 0.5)]]
+    scales, shifts = [], []
+    for seed in range(300):
+        moved = np.array(warp.off_lines(stem_and_arm, "tengwar", generate.random("off lines", seed))).reshape(
+            -1, 2
+        )
+        scale, shift = moved[1, 1] - moved[0, 1], moved[0, 1]
+        assert np.allclose(
+            moved[3], [0.5 * scale, 0.5 * scale + shift]
+        )  # the same scale across: the same shape
+        assert abs(scale - 1) <= warp.OFF_HEIGHT and abs(shift) <= warp.OFF_SHIFT
+        scales.append(scale)
+        shifts.append(shift)
+    # Evenly across the range: the ends are as common as the middle.
+    assert np.mean(np.abs(np.array(scales) - 1) > warp.OFF_HEIGHT / 2) > 0.4
+    assert np.mean(np.abs(shifts) > warp.OFF_SHIFT / 2) > 0.4
+    assert warp.off_lines(stem_and_arm, "tengwar", generate.random("off lines", 1)) == warp.off_lines(
+        stem_and_arm, "tengwar", generate.random("off lines", 1)
+    )
+
+
+def test_off_lines_never_moves_a_drawing_out_of_the_frame():
+    bottom, top = guides.frame("tengwar")
+    extended = [[(0.0, -0.75), (0.0, 1.75)]]  # a stem from the descender line to the ascender line
+    for seed in range(300):
+        ys = [
+            y
+            for stroke in warp.off_lines(extended, "tengwar", generate.random("tall", seed))
+            for _, y in stroke
+        ]
+        assert bottom <= min(ys) and max(ys) <= top
+    # Too tall to fit even at its smallest, 0.85 as tall: it is left as it was.
+    too_tall = [[(0.0, -1.5), (0.0, 2.0)]]
+    assert warp.off_lines(too_tall, "tengwar", generate.random("too tall", 0)) == too_tall
