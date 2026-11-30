@@ -36,7 +36,7 @@ npm test
 
 ## Drawing the hand-drawn set
 
-The collection page shows which glyph to draw, with a model of it beside the board, and saves each drawing into [`drawings/`](drawings/) as soon as it's done. Its prompts' models are traced from the fonts, so download those first, then make the prompts (about 20 seconds) and start the page:
+The collection page shows which glyph to draw, with a model of it beside the board, and saves each drawing into [`drawings/`](drawings/) as soon as it's done. The list of what to draw is committed in [`drawings/test/prompts.json`](drawings/test/prompts.json). Each prompt's model is traced from the fonts, so download those first, then add the models (about 20 seconds) and start the page:
 
 ```sh
 uv run python -m tengwar.fonts

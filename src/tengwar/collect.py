@@ -2,9 +2,10 @@
 
 Mark draws the hand-drawn set on the collection page (demo/collect/), which runs only on his machine, under
 `npm run collect`, and saves each drawing as one line of drawings/<set>/<network>.jsonl. This module makes the
-page's prompts: which glyph to draw, and a model of it to show beside the board. `python -m tengwar.collect`
-writes them to data/collect/, which git ignores, since the models are traced from the fonts, as pen matching's
-sources are. They come out the same each time.
+page's prompts: which glyph to draw, and a model of it to show beside the board. Each set's list of prompts,
+which glyph each asks for and in what order, is committed in drawings/<set>/prompts.json, so that it stays the
+same while Mark draws it. `python -m tengwar.collect` adds the models and writes the prompts to data/collect/,
+which git ignores, since the models are traced from the fonts, as pen matching's sources are.
 
 **The test set** (Mark, 2026-11-30) is five drawings of each rune shape, 340, and five of each Tengwar
 letter, 225. Of each letter's five, one is bare and four carry marks. Each of the 16 marks is on 12 of those
@@ -21,6 +22,7 @@ and are placed as the generator places them, unvaried. The page draws a model wi
 own guide lines beside the board, never under it, so that Mark's drawings aren't traced.
 """
 
+import collections
 import json
 import sys
 from functools import cache
@@ -169,49 +171,82 @@ def centred(drawn):
     return [[[round(float(x) - middle, 3), round(float(y), 3)] for x, y in stroke] for stroke in drawn]
 
 
-def rune_prompts(rng):
-    """PER_CLASS prompts of each rune shape, {label, model, strokes}, a class's taking its sources in turn."""
-    result = []
-    for name in (row["class"] for row in reference.runes()):
-        options = generate.sources("runes", name)
-        order = rng.permutation(len(options))
-        for k in range(PER_CLASS):
-            source = options[order[k % len(options)]]
-            result.append({"label": name, "model": source.label, "strokes": centred(source.strokes)})
+def dealt(set_):
+    """A new list of a set's prompts, labels only: {"set", "runes": [{id, label}], "tengwar": [...]}, each
+    network's in a random order, numbered in the order the page asks for them."""
+    if set_ != "test":
+        raise ValueError(f"only the test set's prompts are decided, not {set_!r}'s")
+    result = {"set": set_}
+    for network in NETWORKS:
+        rng = generate.random("collect", set_, network)
+        if network == "runes":
+            labels = [row["class"] for row in reference.runes() for _ in range(PER_CLASS)]
+        else:
+            labels = tengwar_labels(rng, fits)
+        result[network] = [{"id": i, "label": labels[j]} for i, j in enumerate(rng.permutation(len(labels)))]
     return result
 
 
-def tengwar_prompts(rng):
-    """The test set's Tengwar prompts, {label, model, strokes}. A letter's prompts take its sources in turn,
-    passing over any whose letter has no room for the prompt's marks."""
-    labels = tengwar_labels(rng, fits)
-    result = []
-    for k, label_ in enumerate(labels):  # each letter's PER_CLASS labels in a row
-        letter = label_["letter"]
-        options = generate.sources("tengwar", letter)
-        turn = k % PER_CLASS
-        if turn == 0:
-            order = rng.permutation(len(options))
-        for step in range(len(options)):
-            made = tengwar_model(letter, marks_of(label_), options[order[(turn + step) % len(options)]])
-            if made:
-                break
-        drawn, model = made
-        result.append({"label": label_, "model": model, "strokes": centred(drawn)})
+def listing_path(set_):
+    return paths.DRAWINGS / set_ / "prompts.json"
+
+
+def listed(set_):
+    """A set's prompts, labels only: the list committed in drawings/<set>/prompts.json, or a new one if there
+    is none yet. The list is committed so that it stays the same while Mark draws it, whatever changes in the
+    generator: leaving out one font's trace of the hook above changed which marks had room on which letters,
+    and so the whole list (2026-11-30)."""
+    path = listing_path(set_)
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return dealt(set_)
+
+
+def dumped(listing):
+    """A list of prompts as JSON, one prompt to a line, so that a change to it shows clearly in git."""
+    blocks = []
+    for network in NETWORKS:
+        rows = ",\n".join(f"  {json.dumps(prompt, ensure_ascii=False)}" for prompt in listing[network])
+        blocks.append(f'"{network}": [\n{rows}\n]')
+    return f'{{"set": {json.dumps(listing["set"])},\n' + ",\n".join(blocks) + "}\n"
+
+
+def with_models(listing):
+    """The prompts with a model each: {id, label, model, strokes}. A class's prompts take its sources in a
+    random order, round again when it has fewer than PER_CLASS, and a Tengwar prompt passes over any source of
+    its letter that has no room for its marks."""
+    result = {"set": listing["set"]}
+    for network in NETWORKS:
+        rng = generate.random("collect", listing["set"], network, "models")
+        orders, turns, made = {}, collections.Counter(), []
+        for prompt in listing[network]:
+            label_ = prompt["label"]
+            name = label_ if network == "runes" else label_["letter"]
+            options = generate.sources(network, name)
+            if name not in orders:
+                orders[name] = rng.permutation(len(options))
+            turn = turns[name]
+            turns[name] += 1
+            in_turn = [options[orders[name][(turn + step) % len(options)]] for step in range(len(options))]
+            if network == "runes":
+                drawn, model = in_turn[0].strokes, in_turn[0].label
+            else:
+                drawn = None
+                for source in in_turn:
+                    if found := tengwar_model(name, marks_of(label_), source):
+                        drawn, model = found
+                        break
+                if drawn is None:
+                    raise ValueError(f"no source of {name} has room for prompt {prompt['id']}'s marks")
+            made.append({**prompt, "model": model, "strokes": centred(drawn)})
+        result[network] = made
     return result
 
 
 def prompts(set_="test"):
     """The collection page's prompts for one set: {"set", "runes": [...], "tengwar": [...]}, each prompt
     {id, label, model, strokes}, numbered in the order the page asks for them."""
-    if set_ != "test":
-        raise ValueError(f"only the test set's prompts are decided, not {set_!r}'s")
-    result = {"set": set_}
-    for network, make in (("runes", rune_prompts), ("tengwar", tengwar_prompts)):
-        rng = generate.random("collect", set_, network)
-        made = make(rng)
-        result[network] = [{"id": i, **made[j]} for i, j in enumerate(rng.permutation(len(made)))]
-    return result
+    return with_models(listed(set_))
 
 
 def drawings(set_, network):
@@ -226,7 +261,13 @@ def drawings(set_, network):
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     set_ = args[0] if args else "test"
-    made = prompts(set_)
+    listing = listed(set_)
+    path = listing_path(set_)
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(dumped(listing), encoding="utf-8")
+        print(f"wrote {path.relative_to(paths.ROOT)}: commit it before drawing")
+    made = with_models(listing)
     paths.COLLECT.mkdir(parents=True, exist_ok=True)
     out = paths.COLLECT / f"{set_}.json"
     out.write_text(json.dumps(made, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

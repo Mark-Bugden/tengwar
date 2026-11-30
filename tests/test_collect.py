@@ -84,6 +84,43 @@ def test_a_model_is_centred_across_and_rounded():
     assert drawn == [[[-0.5, 0.0], [0.5, 1.235]], [[0.0, 0.5]]]
 
 
+# The test set's list of prompts, committed so that it stays the same while Mark draws it.
+LISTED = json.loads(collect.listing_path("test").read_text(encoding="utf-8"))
+
+
+def test_the_page_reads_the_committed_list_written_a_prompt_to_a_line():
+    assert collect.listed("test") == LISTED
+    assert collect.listing_path("test").read_text(encoding="utf-8") == collect.dumped(LISTED)
+    assert collect.dumped(LISTED).count("\n") == 5 + len(LISTED["runes"]) + len(LISTED["tengwar"])
+
+
+def test_the_test_sets_prompts_are_numbered_in_the_order_they_are_asked_for():
+    assert LISTED["set"] == "test"
+    for network in collect.NETWORKS:
+        assert [prompt["id"] for prompt in LISTED[network]] == list(range(len(LISTED[network])))
+    runes = [prompt["label"] for prompt in LISTED["runes"]]
+    assert collections.Counter(runes) == {name: collect.PER_CLASS for name in RUNES}
+    assert runes != [name for name in RUNES for _ in range(collect.PER_CLASS)]
+
+
+def test_the_test_sets_tengwar_letters_carry_the_marks_mark_chose():
+    labels = [prompt["label"] for prompt in LISTED["tengwar"]]
+    each = collections.Counter(item["letter"] for item in labels)
+    assert each == {name: collect.PER_CLASS for name in LETTERS}
+    bare = collections.Counter(item["letter"] for item in labels if not collect.marks_of(item))
+    assert bare == {name: 1 for name in LETTERS}
+    assert collections.Counter(len(collect.marks_of(item)) for item in labels) == {0: 45, 1: 168, 2: 12}
+    letters = collections.defaultdict(list)
+    for item in labels:
+        carried = collect.marks_of(item)
+        assert collect.allowed(item["letter"], carried)
+        assert all(MARKS[name] == position for position, name in carried.items())
+        for name in carried.values():
+            letters[name].append(item["letter"])
+    on_letters = {name: len(set(on)) for name, on in letters.items()}
+    assert on_letters == {name: collect.MARK_TIMES for name in MARKS}
+
+
 @pytest.fixture(scope="module")
 def made():
     return collect.prompts("test")
@@ -93,13 +130,9 @@ fonts = pytest.mark.skipif(not FONTS["Alcarin Tengwar"].path.exists(), reason="t
 
 
 @fonts
-def test_the_prompts_are_numbered_in_the_order_they_are_asked_for(made):
-    assert made["set"] == "test"
+def test_the_prompts_are_the_committed_list_with_a_model_each(made):
     for network in collect.NETWORKS:
-        assert [prompt["id"] for prompt in made[network]] == list(range(len(made[network])))
-    assert collections.Counter(prompt["label"] for prompt in made["runes"]) == {name: 5 for name in RUNES}
-    in_class_order = [name for name in RUNES for _ in range(collect.PER_CLASS)]
-    assert [prompt["label"] for prompt in made["runes"]] != in_class_order
+        assert [{"id": p["id"], "label": p["label"]} for p in made[network]] == LISTED[network]
 
 
 @fonts
@@ -194,6 +227,7 @@ def test_the_checks_on_saved_drawings_find_what_is_wrong():
 
 
 def saved_files():
+    """The drawings files: every .jsonl file in drawings/, not the lists of prompts."""
     return sorted(paths.DRAWINGS.glob("*/*.jsonl")) if paths.DRAWINGS.exists() else []
 
 
@@ -202,8 +236,9 @@ def test_drawings_holds_only_the_collection_pages_files():
         if path.is_file() and path.name != "README.md":
             relative = path.relative_to(paths.DRAWINGS)
             assert len(relative.parts) == 2, relative
-            assert relative.parts[0] in collect.SETS and path.suffix == ".jsonl", relative
-            assert path.stem in collect.NETWORKS, relative
+            assert relative.parts[0] in collect.SETS, relative
+            drawn = path.suffix == ".jsonl" and path.stem in collect.NETWORKS
+            assert drawn or path.name == "prompts.json", relative
 
 
 @pytest.mark.parametrize("path", saved_files(), ids=lambda path: f"{path.parent.name}/{path.name}")
@@ -216,3 +251,6 @@ def test_every_saved_drawing_is_whole(path):
     assert len(prompts) == len(set(prompts)), "a prompt is drawn twice"
     for line in path.read_text(encoding="utf-8").splitlines():
         assert json.loads(line)
+    if set_ == "test":
+        listed = LISTED[network]
+        assert all(listed[drawing["prompt"]]["label"] == drawing["label"] for drawing in drawings)

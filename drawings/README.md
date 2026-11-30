@@ -5,6 +5,7 @@ Mark's drawings, made on the collection page (step 4 of the [plan](../docs/plan.
 | File | What it holds |
 | --- | --- |
 | `test/runes.jsonl`, `test/tengwar.jsonl` | The test set: 5 drawings of each rune shape, and 5 of each Tengwar letter, one bare and four with marks. The networks never train on it, and it is never replayed. |
+| `test/prompts.json` | The test set's list of prompts: which glyph each asks for, in the order the page asks for them. It is committed so that it stays the same while Mark draws it, whatever changes in the generator. `uv run python -m tengwar.collect` adds a model to each prompt for the page. |
 | `finetune/runes.jsonl`, `finetune/tengwar.jsonl` | The fine-tuning set, whose size is decided after step 4's box 5. |
 
 Each line is one drawing, written in JSON, in the order they were drawn:
@@ -13,7 +14,7 @@ Each line is one drawing, written in JSON, in the order they were drawn:
 | --- | --- |
 | `set` | `"test"` or `"finetune"`, as the file's folder says. |
 | `network` | `"runes"` or `"tengwar"`, as the file's name says. |
-| `prompt` | The number of the prompt drawn, in the page's prompts, `data/collect/<set>.json`. |
+| `prompt` | The number of the prompt drawn, in the set's `prompts.json`. |
 | `label` | What was drawn. For a rune, its class, such as `"certh_01"`. For Tengwar, the letter and the mark in each position, `null` where there's none: `{"letter": "tinco", "above": "three_dots", "bar_above": "bar_above", "hook_above": null, "bar_below": null, "below": null, "hook": null}`. |
 | `model` | Which source's version of the glyph the page showed as the model, such as `"Alco Sans"` or `"Constructium (definition)"`. For Tengwar, one for the letter and one for each mark. |
 | `strokes` | The strokes in the order drawn, each a list of `[x, y]` points, as the board records them: in the guide lines' units, with `y` up from the baseline in rune or letter-body heights, and `x` from the board's left edge. Rounded to a thousandth. A stroke of one point is a dot. |
