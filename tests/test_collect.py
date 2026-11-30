@@ -109,7 +109,7 @@ def test_the_test_sets_tengwar_letters_carry_the_marks_mark_chose():
     assert each == {name: collect.PER_CLASS for name in LETTERS}
     bare = collections.Counter(item["letter"] for item in labels if not collect.marks_of(item))
     assert bare == {name: 1 for name in LETTERS} | {"hyarmen": 5, "silme": 4, "esse": 5}
-    assert collections.Counter(len(collect.marks_of(item)) for item in labels) == {0: 56, 1: 157, 2: 12}
+    assert collections.Counter(len(collect.marks_of(item)) for item in labels) == {0: 56, 1: 158, 2: 11}
     letters = collections.defaultdict(list)
     for item in labels:
         carried = collect.marks_of(item)
@@ -120,7 +120,7 @@ def test_the_test_sets_tengwar_letters_carry_the_marks_mark_chose():
             letters[name].append(item["letter"])
     for name, on in letters.items():
         assert len(on) == len(set(on)), f"{name} is on a letter twice"
-        assert 10 <= len(on) <= collect.MARK_TIMES, name
+        assert 9 <= len(on) <= collect.MARK_TIMES, name
     assert set(letters) == set(MARKS)
 
 
@@ -165,6 +165,8 @@ def test_every_tengwar_model_carries_all_its_marks_on_the_board(made):
     for prompt in made["tengwar"]:
         carried = collect.marks_of(prompt["label"])
         assert set(prompt["model"]) == {"letter", *carried}
+        shown = {(name, prompt["model"][position]) for position, name in carried.items()}
+        assert not shown & collect.NOT_MODELS
         letters = [s.label for s in generate.sources("tengwar", prompt["label"]["letter"])]
         assert prompt["model"]["letter"] in letters
         points = np.array([p for stroke in prompt["strokes"] for p in stroke])

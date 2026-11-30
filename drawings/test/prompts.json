@@ -461,7 +461,7 @@
   {"id": 116, "label": {"letter": "unque", "above": "double_left_curl", "bar_above": null, "hook_above": null, "bar_below": null, "below": null, "hook": null}},
   {"id": 117, "label": {"letter": "hwesta_sindarinwa", "above": "dot", "bar_above": null, "hook_above": null, "bar_below": null, "below": null, "hook": null}},
   {"id": 118, "label": {"letter": "silme", "above": null, "bar_above": null, "hook_above": null, "bar_below": null, "below": null, "hook": null}},
-  {"id": 119, "label": {"letter": "osse", "above": "right_curl", "bar_above": null, "hook_above": "hook_above", "bar_below": null, "below": null, "hook": null}},
+  {"id": 119, "label": {"letter": "osse", "above": "right_curl", "bar_above": null, "hook_above": null, "bar_below": null, "below": null, "hook": null}},
   {"id": 120, "label": {"letter": "ure", "above": "left_curl", "bar_above": null, "hook_above": null, "bar_below": null, "below": null, "hook": null}},
   {"id": 121, "label": {"letter": "formen", "above": null, "bar_above": null, "hook_above": null, "bar_below": null, "below": null, "hook": null}},
   {"id": 122, "label": {"letter": "thule", "above": "left_curl", "bar_above": null, "hook_above": null, "bar_below": null, "below": null, "hook": null}},

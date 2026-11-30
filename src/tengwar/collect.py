@@ -55,6 +55,7 @@ NO_MARK_ABOVE = {"hyarmen", "silme", "esse"}
 # Sources never shown as a model: Constructium's hook above is a small wave whose wiggles are thinner than the
 # pen, so drawn with the pen it is a lumpy, wavering bar (Mark, 2026-11-30). A model shows another font's.
 NOT_MODELS = {("hook_above", "Constructium (definition)")}
+MODEL_SIZES = (1, 0.85, 0.7, 0.55)  # how big a model's marks may be drawn, tried in turn until they fit
 
 
 def label(letter, marks_):
@@ -150,7 +151,9 @@ def tengwar_model(letter, marks_, source, tidy=True):
 
     `tidy` passes over the sources in NOT_MODELS, and smooths a curl as the training pictures' are, since the
     traces of Constructium's bold curls wobble. A tidied mark can be bigger, and have no room where the mark
-    as traced has, so then each mark's other sources are tried in turn."""
+    as traced has, so then each mark's other sources are tried in turn, and then all the marks made smaller,
+    down to MODEL_SIZES' least: Tengwar Formal CSUR's and FreeMonoTengwar's hooks above are four times as tall
+    as Constructium's, and with a curl above them they run off the board even on osse."""
     font = font_of(source)
     choices = []
     for position, name in marks_.items():
@@ -164,11 +167,11 @@ def tengwar_model(letter, marks_, source, tidy=True):
         choices.append([first, *(s for s in options if s is not first)] if tidy else [first])
     every = {slot: marks.places().get((letter, slot), []) for slot in SLOTS}
     own = {slot: [p for p in places if p.font == font] or places for slot, places in every.items()}
-    for picked in itertools.product(*choices):
+    for size, picked in itertools.product(MODEL_SIZES if tidy else (1,), itertools.product(*choices)):
         used = {"letter": source, **dict(zip(marks_, picked, strict=True))}
         placed = {}
         for position, name in marks_.items():
-            placed[position] = used[position].strokes
+            placed[position] = marks.resized(used[position].strokes, size)
             if tidy and name in generate.CURLS:
                 rng = generate.random("collect", name, used[position].label)
                 curl = generate.CURLS[name]
