@@ -1,21 +1,25 @@
 """Checks on training (step 3): the training pictures, the network, its export as 16-bit integers, the NumPy
 forward pass, and the scores.
 
-The pictures here come from the stroke definitions alone, since the fonts aren't downloaded in CI. The
-checks on the network itself need PyTorch, which is in the optional `model` group, and skip without it.
+The pictures here come from the stroke definitions alone, with the Tengwar marks at fixed places, since the
+fonts aren't downloaded in CI. The checks on the network itself need PyTorch, which is in the optional
+`model` group, and skip without it.
 """
 
 import numpy as np
 import pytest
 
-from tengwar import dataset, export, forward, generate, reference, render, strokes, train
+from tengwar import dataset, export, forward, generate, marks, reference, render, strokes, train
 
 RUNES = dataset.heads("runes")["shape"]
+TENGWAR = dataset.heads("tengwar")
+POSITIONS = ["above", "bar_above", "hook_above", "bar_below", "below", "hook"]
 
 
 @pytest.fixture
 def definitions_only(monkeypatch):
-    """The generator drawing from the stroke definitions alone, with no pen matching from the fonts."""
+    """The generator drawing from the stroke definitions alone, with no pen matching from the fonts, and
+    placing Tengwar marks at the same places on every letter, rather than where the fonts place them."""
 
     def sources(script, name):
         return tuple(
@@ -23,7 +27,14 @@ def definitions_only(monkeypatch):
             for v in strokes.load(script)[name]
         )
 
+    fixed = {"above": (0.5, 1.15), "below": (0.5, -0.1), "hook": (0.9, 0.1)}
+    places = {
+        (letter, slot): [marks.Place("fixed", across, height)]
+        for letter in TENGWAR["letter"]
+        for slot, (across, height) in fixed.items()
+    }
     monkeypatch.setattr(generate, "sources", sources)
+    monkeypatch.setattr(marks, "places", lambda: places)
 
 
 def test_the_rune_network_has_one_output_for_each_shape():
@@ -51,6 +62,62 @@ def test_more_pictures_keep_the_first_ones(definitions_only, monkeypatch):
     three = dataset.make("runes", "train", 3, workers=0, log=lambda _: None)
     first_two = np.arange(len(three)) % 3 < 2
     assert (three.images[first_two] == two.images).all()
+
+
+def test_the_tengwar_network_has_a_letter_head_and_one_head_for_each_mark_position():
+    assert list(TENGWAR) == ["letter", *POSITIONS]
+    assert TENGWAR["letter"] == [row["class"] for row in reference.tengwar_letters()]
+    assert len(TENGWAR["letter"]) == 45
+    for row in reference.tengwar_marks():
+        assert row["class"] in TENGWAR[row["position"]]
+    sizes = {position: len(TENGWAR[position]) for position in POSITIONS}
+    assert sizes == {"above": 11, "bar_above": 2, "hook_above": 2, "bar_below": 2, "below": 3, "hook": 2}
+    assert all(TENGWAR[position][0] == dataset.NONE for position in POSITIONS)
+
+
+def test_tengwar_pictures_are_labelled_with_their_letter_and_marks(definitions_only):
+    made = dataset.make("tengwar", "train", 4, workers=0, log=lambda _: None)
+    letters = TENGWAR["letter"]
+    assert made.images.shape == (4 * len(letters), 48, 48)
+    assert (made.labels["letter"] == np.repeat(np.arange(len(letters)), 4)).all()
+    assert (made.images.reshape(len(made), -1).max(axis=1) > 200).all()
+    assert made.font_names == ["Constructium"]
+    labels = {position: made.labels[position] for position in POSITIONS}
+    # Every mark turns up, and the rules of random_marks hold.
+    for position in POSITIONS:
+        assert set(labels[position]) == set(range(len(TENGWAR[position]))), position
+    assert not ((labels["bar_above"] > 0) & (labels["hook_above"] > 0)).any()
+    assert not ((labels["hook"] > 0) & ((labels["below"] > 0) | (labels["bar_below"] > 0))).any()
+    carries = np.isin(np.array(letters)[made.labels["letter"]], list(marks.HOOK_LETTERS))
+    assert not (labels["hook"][~carries] > 0).any()
+    again = dataset.make("tengwar", "train", 4, workers=0, log=lambda _: None)
+    assert (again.images == made.images).all()
+    assert all((again.labels[head] == made.labels[head]).all() for head in TENGWAR)
+
+
+def test_a_mark_left_out_of_the_picture_is_labelled_none(definitions_only, monkeypatch):
+    sample_marked = generate.sample_marked
+    kept = []
+
+    def no_room_above(letter, marks_, rng, amount=generate.AMOUNT):
+        picture, used = sample_marked(letter, marks_, rng, amount)
+        used.pop("above", None)
+        kept.append("bar_below" in used)  # there may be no room below a long letter, such as esse
+        return picture, used
+
+    monkeypatch.setattr(generate, "random_marks", lambda *_: {"above": "dot", "bar_below": "bar_below"})
+    monkeypatch.setattr(generate, "sample_marked", no_room_above)
+    made = dataset.make("tengwar", "train", 1, workers=0, log=lambda _: None)
+    assert (made.labels["above"] == 0).all()
+    assert list(made.labels["bar_below"] == 1) == kept and sum(kept) > 40
+    assert (made.labels["hook"] == 0).all()
+
+
+def test_about_one_tengwar_picture_in_five_is_a_bare_letter():
+    rng = np.random.default_rng(4)
+    chosen = [generate.random_marks(letter, rng, dataset.MARK_MIX) for letter in TENGWAR["letter"] * 200]
+    assert 0.18 < np.mean([not c for c in chosen]) < 0.25
+    assert 0.47 < np.mean(["above" in c for c in chosen]) < 0.53
 
 
 def test_kept_pictures_are_made_again_when_their_settings_change():
@@ -115,6 +182,42 @@ def test_scores_count_mistakes_and_score_each_rune_system():
     assert result["hobbit"]["accuracy"] == pytest.approx(2 / 3)
 
 
+def test_tengwar_scores_count_whole_glyphs_and_bare_and_marked_letters():
+    heads = {"letter": ["a", "b"], "above": ["none", "dot"]}
+    truth = {"letter": np.array([0, 0, 1, 1]), "above": np.array([0, 1, 0, 1])}
+    logits = {
+        "letter": np.array([[1.0, 0], [1, 0], [0, 1], [1, 0]]),  # the last letter is wrong
+        "above": np.array([[1.0, 0], [1, 0], [1, 0], [0, 1]]),  # the second mark is wrong
+    }
+    pictures = dataset.Pictures(np.zeros((4, 48, 48), np.uint8), truth, np.zeros(4, np.int8), ["A"])
+    result = train.scores("tengwar", heads, logits, pictures)
+    assert result["whole"]["accuracy"] == 0.5
+    assert result["letter"]["accuracy"] == 0.75
+    assert result["letter"]["bare"] == 1.0 and result["letter"]["marked"] == 0.5
+    assert result["above"]["accuracy"] == 0.75
+
+
+def test_holding_out_a_font_leaves_its_pictures_out_of_training_and_scores_them():
+    def pictures(labels, fonts):
+        n = len(labels)
+        return dataset.Pictures(
+            np.arange(n, dtype=np.uint8)[:, None, None] * np.ones((1, 48, 48), np.uint8),
+            {"shape": np.array(labels, np.int16)},
+            np.array(fonts, np.int8),
+            ["A", "B"],
+        )
+
+    training = pictures([0, 0, 1, 1, 2], [0, 1, 0, 1, 1])  # only B draws class 2
+    validation = pictures([0, 1, 2, 0, 1, 2], [0, 0, 1, 1, 1, 1])
+    rest, stop_on, held = train.held_out(training, validation, "B", "shape")
+    assert list(rest.labels["shape"]) == [0, 1] and (rest.fonts == 0).all()
+    assert list(stop_on.labels["shape"]) == [0, 1] and (stop_on.fonts == 0).all()
+    assert list(held.labels["shape"]) == [0, 1]  # class 2 has no training pictures left, so isn't scored
+    assert list(held.images[:, 0, 0]) == [3, 4]
+    with pytest.raises(SystemExit):
+        train.held_out(training, validation, "C", "shape")
+
+
 # The network itself, which needs PyTorch.
 
 
@@ -145,6 +248,8 @@ def test_the_network_has_the_planned_maps_and_size():
     assert first.shape == (2, 8, 46, 46) and second.shape == (2, 16, 21, 21)
     assert net(torch.zeros(2, 48, 48))["shape"].shape == (2, 68)
     assert sum(v.size for v in network.weights(net).values()) == 108_132
+    tengwar = network.Network({head: len(names) for head, names in TENGWAR.items()})
+    assert sum(v.size for v in network.weights(tengwar).values()) == 108_067
 
 
 def test_the_numpy_forward_pass_matches_pytorch():

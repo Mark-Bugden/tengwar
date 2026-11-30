@@ -35,7 +35,12 @@ hyarmen,additional,U+E028,a tall λ
 hwesta_sindarinwa,additional,U+E029,"stem up, with a hooked foot (d-like)"
 yanta,additional,U+E02A,a short λ
 ure,additional,U+E02B,a loop like an o
+osse,additional,U+E032,"an open curve like a c, as ure open on the right"
 short_carrier,carrier,U+E02E,"a short stem, like a dotless i"
 long_carrier,carrier,U+E02C,"a long stem dipping below the line, like a dotless j"
+extended_tinco,extended,U+E018,"stem up and down, one open bow on the right"
+extended_parma,extended,U+E019,"stem up and down, one closed bow on the right"
+extended_quesse,extended,U+E01B,"stem up and down, one closed bow on the left"
 extended_anto,extended,U+E01C,"stem up and down, two open bows on the right"
 extended_ampa,extended,U+E01D,"stem up and down, two closed bows on the right"
+extended_ungwe,extended,U+E01F,"stem up and down, two closed bows on the left"

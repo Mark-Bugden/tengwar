@@ -12,6 +12,10 @@
   columns shows the same three drawings, varied and warped more or less.
 - marks.png: every Tengwar letter carrying random marks, placed in code, with the marks named under each.
 
+`uv run python -m tengwar.sheets NAME ...` instead writes one sheet, check.png, for checking new classes:
+their tracing, their samples, each beside the classes on the look-alikes sheet it is paired with, and, for a
+Tengwar letter, its marks.
+
 The guide lines are drawn faintly behind each picture; the network never sees them. The random seed is
 fixed, so each run draws the same samples, and sheets from before and after a change can be compared.
 """
@@ -242,6 +246,7 @@ LOOKALIKES = [
     ("tengwar", "yanta", "hyarmen"),
     ("tengwar", "ore", "thule"),
     ("tengwar", "vala", "formen"),
+    ("tengwar", "ure", "osse"),
 ]
 
 
@@ -336,8 +341,47 @@ def marks_sheet():
     return stack([marks_row(letter) for letter in marks.letters()])
 
 
-def main():
+def heading(text, width):
+    image = Image.new("RGB", (width, 34), PAPER)
+    ImageDraw.Draw(image).text((8, 8), text, fill=INK, font=label_font(16))
+    return image
+
+
+def check_sheet(names):
+    """New classes, for checking: each one's tracing, then its samples, each followed by those of the
+    classes it is paired with on the look-alikes sheet, then each Tengwar letter's marks."""
+    script_of = {name: script for script in ("runes", "tengwar") for name in strokes.load(script)}
+    tracing = grid(
+        [
+            tracing_cell(name, v, script_of[name])
+            for name in names
+            for v in strokes.load(script_of[name])[name]
+        ],
+        8,
+    )
+    samples = []
+    for name in names:
+        samples.append(sample_row(name, script_of[name]))
+        for script, a, b in LOOKALIKES:
+            if name in (a, b):
+                samples.append(sample_row(b if name == a else a, script))
+    marked = [marks_row(name) for name in names if name in marks.letters()]
+    width = max(image.width for image in [tracing, *samples, *marked])
+    parts = [heading("The traced strokes, one colour each, over the font glyph", width), tracing]
+    parts += [heading("Samples, with the classes each is easily mistaken for", width), *samples]
+    if marked:
+        parts += [heading("Carrying random marks", width), *marked]
+    return stack(parts)
+
+
+def main(argv=None):
+    names = sys.argv[1:] if argv is None else argv
     paths.SAMPLES.mkdir(parents=True, exist_ok=True)
+    if names:
+        out = paths.SAMPLES / "check.png"
+        check_sheet(names).save(out)
+        print(f"wrote {out.relative_to(paths.ROOT)}")
+        return 0
     sheets = {}
     for script in ("runes", "tengwar"):
         sheets[f"tracing-{script}"] = tracing_sheet

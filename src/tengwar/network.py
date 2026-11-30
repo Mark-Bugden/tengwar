@@ -28,7 +28,7 @@ from torch import nn
 FILTERS = (8, 16)
 HIDDEN = 64
 POOLED = 10  # the side of the second layer's maps after pooling: (48 − 2) / 2 = 23, (23 − 2) / 2 = 10
-BATCH, RATE, EPOCHS, PATIENCE = 256, 1e-3, 40, 5
+BATCH, RATE, EPOCHS, PATIENCE = 256, 1e-3, 60, 5
 SEED = 20261129
 SETTINGS = ["FILTERS", "HIDDEN", "BATCH", "RATE", "EPOCHS", "PATIENCE", "SEED"]
 

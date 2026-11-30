@@ -43,7 +43,7 @@ def test_a_mark_below_clears_the_letter():
         assert heights(drawn, len(CUP)).max() <= 0.0 - PEN - marks.CLEAR + 1e-9
 
 
-def test_stacked_marks_dont_overlap():
+def test_stacked_marks_ink_doesnt_touch():
     tall = [[(0.0, 0.0), (0.1, 0.3)]]
     for seed in range(10):
         drawn, _ = marks.composed(
@@ -55,7 +55,7 @@ def test_stacked_marks_dont_overlap():
         )
         first, second = (heights(drawn[i : i + 1], 0) for i in (len(STEM), len(STEM) + 1))
         lower, upper = sorted([first, second], key=np.min)
-        assert lower.max() + marks.GAP[0] * 0.99 <= upper.min()
+        assert lower.max() + PEN + marks.GAP[0] * 0.99 <= upper.min()  # the gap between the edges of the ink
 
 
 def test_the_bar_above_goes_next_to_the_letter_and_the_vowel_mark_above_it():
@@ -138,7 +138,7 @@ def test_the_hook_hangs_from_the_letters_ink():
 
 
 def test_the_letters_with_a_bow_and_the_short_carrier_carry_the_hook():
-    assert len(marks.HOOK_LETTERS) == 27 and "short_carrier" in marks.HOOK_LETTERS
+    assert len(marks.HOOK_LETTERS) == 31 and "short_carrier" in marks.HOOK_LETTERS
     assert "long_carrier" not in marks.HOOK_LETTERS and "silme" not in marks.HOOK_LETTERS
 
 

@@ -4,7 +4,7 @@ One browser demo that recognises hand-drawn Tengwar and both kinds of Tolkien's 
 
 The title and the slug, `tengwar`, are both open questions in the plan.
 
-**Status:** set up, as of November 2026. The demo is a stub. The rune network is trained on synthetic pictures, and the Tengwar network is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
+**Status:** set up, as of November 2026. The demo is a stub. Both networks are trained on synthetic pictures, and the drawing board is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
 
 ## Repository layout
 
@@ -34,9 +34,10 @@ PyTorch is in an optional group, since CI doesn't train. The pictures are drawn 
 uv sync --group model
 uv run python -m tengwar.fonts
 uv run python -m tengwar.train runes
+uv run python -m tengwar.train tengwar
 ```
 
-It writes the training pictures, the network, its scores and its exported weights into `data/`, which git ignores.
+It writes the training pictures, the network, its scores and its exported weights into `data/`, which git ignores. `--hold-out FONT` trains without one font's pictures instead, and scores the network on them, to see how well it reads a font it has never seen.
 
 ## Fonts and tools
 
