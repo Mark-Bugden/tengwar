@@ -4,7 +4,7 @@ Mark's drawings, made on the collection page (step 4 of the [plan](../docs/plan.
 
 | File | What it holds |
 | --- | --- |
-| `test/runes.jsonl`, `test/tengwar.jsonl` | The test set: 5 drawings of each rune shape, and 5 of each Tengwar letter, one bare and four with marks. The networks never train on it, and it is never replayed. |
+| `test/runes.jsonl`, `test/tengwar.jsonl` | The test set: 5 drawings of each rune shape, and 5 of each Tengwar letter, one bare and four with marks, except that hyarmen and upright silme and esse never carry a mark above. The networks never train on it, and it is never replayed. |
 | `test/prompts.json` | The test set's list of prompts: which glyph each asks for, in the order the page asks for them. It is committed so that it stays the same while Mark draws it, whatever changes in the generator. `uv run python -m tengwar.collect` adds a model to each prompt for the page. |
 | `finetune/runes.jsonl`, `finetune/tengwar.jsonl` | The fine-tuning set, whose size is decided after step 4's box 5. |
 
