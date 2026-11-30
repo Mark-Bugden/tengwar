@@ -4,12 +4,13 @@
 //
 //   GET  /collect/api/prompts?set=test    the prompts, from data/collect/<set>.json (python -m tengwar.collect)
 //   GET  /collect/api/saved?set=test      { runes, tengwar }: each drawing saved, as { prompt, label }
-//   POST /collect/api/save                a drawing, saved at the end of its file
+//   POST /collect/api/save                a drawing, saved at the end of its file if its label is its prompt's
 //   POST /collect/api/take-back           { set, network, prompt }: takes the last drawing back out
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mismatched } from './prompts.js';
 import { NETWORKS, SETS, file, read, save, takeBack } from './store.js';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
@@ -56,7 +57,12 @@ export function collector() {
           if (request.method === 'GET' && url.pathname === '/prompts') return send(response, 200, prompts(set));
           if (request.method === 'GET' && url.pathname === '/saved') return send(response, 200, saved(set));
           if (request.method === 'POST' && url.pathname === '/save') {
-            save(DRAWINGS, await body(request));
+            const drawing = await body(request);
+            // A page opened before the prompts were made again would save under the old list's labels.
+            if (mismatched(prompts(drawing.set)[drawing.network] ?? [], [drawing]).length) {
+              throw new Error('This drawing\'s label isn\'t its prompt\'s: the prompts have changed. Reload the page.');
+            }
+            save(DRAWINGS, drawing);
             return send(response, 200, {});
           }
           if (request.method === 'POST' && url.pathname === '/take-back') {

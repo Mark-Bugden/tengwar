@@ -54,7 +54,7 @@ def test_each_letter_is_drawn_bare_once_and_with_marks_four_times(fits):
 
 
 @pytest.mark.parametrize("fits", [everything_fits, no_room_below_the_long_carrier])
-def test_each_mark_is_on_fifteen_letters_and_a_third_of_the_drawings_carry_two(fits):
+def test_each_mark_is_on_twelve_letters_and_twelve_drawings_carry_two(fits):
     labels = collect.tengwar_labels(np.random.default_rng(2), fits)
     letters = collections.defaultdict(list)
     for item in labels:
@@ -65,7 +65,7 @@ def test_each_mark_is_on_fifteen_letters_and_a_third_of_the_drawings_carry_two(f
         assert len(on) == collect.MARK_TIMES, name
         assert len(set(on)) == collect.MARK_TIMES, f"{name} is on a letter twice"
     counts = collections.Counter(len(collect.marks_of(item)) for item in labels)
-    assert counts == {0: 45, 1: 180 - collect.DOUBLES, 2: collect.DOUBLES}
+    assert counts == {0: 45, 1: 168, 2: 12}
 
 
 def test_the_marks_are_dealt_the_same_each_time():

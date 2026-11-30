@@ -7,10 +7,11 @@ writes them to data/collect/, which git ignores, since the models are traced fro
 sources are. They come out the same each time.
 
 **The test set** (Mark, 2026-11-30) is five drawings of each rune shape, 340, and five of each Tengwar
-letter, 225. Of each letter's five, one is bare and four carry marks. Each of the 16 marks is on 15 of those
-180 marked drawings, each time on a different letter; a third of them carry two marks and the rest one. The
-marks keep the generator's rules (allowed), and every letter carrying them has room for them on the board, as
-some font draws it. Each network's prompts come in a random order, so that a class's drawings are spread out.
+letter, 225. Of each letter's five, one is bare and four carry marks. Each of the 16 marks is on 12 of those
+180 marked drawings, each time on a different letter. Only 12 of them carry two marks, since two are rare in
+writing, and the rest one. The marks keep the generator's rules (allowed), and every letter carrying them has
+room for them on the board, as some font draws it. Each network's prompts come in a random order, so that a
+class's drawings are spread out.
 
 **Models** (Mark, 2026-11-30): each prompt's model is one of the class's sources, its stroke definition or one
 font's glyph traced to its centre lines (generate.sources), as the training pictures start before they are
@@ -35,8 +36,11 @@ SLOTS = ("above", "below", "inside", "hook")
 
 PER_CLASS = 5  # drawings of each rune shape and each Tengwar letter in the test set
 MARKED = 4  # of each letter's five, the drawings that carry marks
-MARK_TIMES = 15  # how many marked drawings carry each mark, each on a different letter
-DOUBLES = 60  # how many of the 180 marked drawings carry two marks
+# How many marked drawings carry each mark, each on a different letter, and how many of the 180 carry two
+# marks rather than one: two marks on a letter are rare in writing (Mark, 2026-11-30). The 16 marks, each on
+# MARK_TIMES drawings, fill the 180 drawings with DOUBLES to spare.
+MARK_TIMES = 12
+DOUBLES = 12
 TRIES = 200  # random tries at dealing the marks onto the letters' drawings
 
 
