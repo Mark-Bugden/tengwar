@@ -4,7 +4,7 @@
   "runes": {
     "lines": {"base": 0, "top": 1},
     "frame": {"bottom": -0.15, "top": 1.15},
-    "fit_from": 0.6
+    "fit_from": 0.45
   },
   "tengwar": {
     "lines": {"descender": -0.75, "base": 0, "body": 1, "ascender": 1.75},

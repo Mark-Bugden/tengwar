@@ -40,21 +40,21 @@ test('the picture is centred across on the drawing, whatever its place on the bo
 
 const close = (a, b) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) < 1e-9);
 
-test('a rune at least six tenths of its height is fitted between the lines', () => {
+test('a rune at least 0.45 of its height is fitted between the lines', () => {
   const fit = fitted([[[0.2, 0.1], [0.2, 0.8]], [[0.2, 0.8], [0.5, 0.6]]], 'runes');
   assert.ok(close(fit.flat(2), [0.2 / 0.7, 0, 0.2 / 0.7, 1, 0.2 / 0.7, 1, 0.5 / 0.7, 0.5 / 0.7]));
   assert.ok(close(fitted([[[0, -0.1], [0, 1.1]]], 'runes').flat(2), [0, 0, 0, 1]));
 });
 
 test('a shorter rune and a Tengwar letter stay where they were drawn', () => {
-  const stroke = [[[0.3, 0.2], [0.5, 0.75]]]; // 0.55 of the rune's height, just under six tenths
+  const stroke = [[[0.3, 0.2], [0.5, 0.6]]]; // 0.4 of the rune's height, just under 0.45
   assert.deepEqual(fitted(stroke, 'runes'), stroke);
   const letter = [[[0, 0.1], [0, 0.8]]];
   assert.deepEqual(fitted(letter, 'tengwar'), letter);
 });
 
 test('a drawing too short to be fitted keeps its height on the lines', () => {
-  // A rune's stem from the foot line to the top line, and a stroke half as tall, sit in different
+  // A rune's stem from the foot line to the top line, and a stroke 0.4 as tall, sit in different
   // rows: the picture doesn't stretch a stroke that short to fill it.
   const rows = (strokes) => {
     const image = picture(strokes, 'runes');
@@ -63,9 +63,9 @@ test('a drawing too short to be fitted keeps its height on the lines', () => {
     return [inked[0], inked.at(-1)];
   };
   const [top, bottom] = rows([[[0, 0], [0, 1]]]);
-  const [halfTop, halfBottom] = rows([[[0, 0], [0, 0.5]]]);
-  assert.equal(halfBottom, bottom);
-  assert.ok(halfTop - top > 15, `${top} and ${halfTop}`);
+  const [shortTop, shortBottom] = rows([[[0, 0], [0, 0.4]]]);
+  assert.equal(shortBottom, bottom);
+  assert.ok(shortTop - top > 15, `${top} and ${shortTop}`);
   // The top line is 0.15 of the rune's height below the picture's top: 48 × 0.15 / 1.3, about 5.5 rows.
   assert.ok(Math.abs(top - 5.5) <= 1.5, `${top}`);
 });
