@@ -47,6 +47,7 @@ Settled with Mark on 29 November 2026, after checking this plan against the site
 | The collection page's model | Shown beside the board, never under it: one of the class's sources, its stroke definition or one font's glyph, drawn with the pen, a different one for each of a class's drawings where it has them (Mark, 2026-11-30, step 4). |
 | Saving the drawings | The collection page runs under Vite's dev server on Mark's machine, which saves each drawing as one line of JSON in `drawings/<set>/<network>.jsonl` as soon as it's done (Mark, 2026-11-30, step 4). |
 | The hook above | Flagged to be removed later, from the class list, the Tengwar network and the test set: Mark has never seen it used (Mark, 2026-12-01). Until then it stays as it is. |
+| Closing the gap | More varied training pictures: a higher variation amount, and straight strokes that may bend a little, as Mark draws rune branches. Both networks are trained again and scored on the test set again. Mark chose this alone, rather than a fine-tuning set or both in turn (2026-12-03, step 4). Only one or two changes are judged by the test set, so that its score stays a fair measure. |
 | Visitor drawings | Not collected. The site's demos have no server, analytics or cookies. |
 
 ## Working on this plan
@@ -155,7 +156,7 @@ No ready-made dataset exists for any of the three scripts, so the data is built 
 - **Collection mode:** a local-only mode of the board, left out of the published bundle, that saves each drawing's strokes and label to a file. The public demo saves and sends nothing.
 - **Two sets, kept apart:** a fine-tuning set, and a test set the networks never train on.
 - **Test target:** about 5 drawings per class, which is about 565 drawings for the 68 rune shapes and 45 Tengwar letters. Four of each letter's five carry marks, so each mark is tested on a sample of letters rather than on every letter (step 4). That measures overall accuracy to within about 2 to 3 percentage points either way. Accuracy per class, at 5 drawings each, is too rough to report.
-- **Fine-tuning set:** sized once step 4 shows how wide the gap is.
+- **Fine-tuning set:** sized once step 4 shows how wide the gap is. After step 4, Mark chose more varied training pictures instead, for now (2026-12-03).
 - **What the score means:** accuracy on Mark's handwriting. The write-up and model card say so, since other people's drawings may be read worse.
 
 **Classes by script**
@@ -507,6 +508,11 @@ The tables are in [`reference/`](../reference/README.md), whose README gives eac
   - **The step 3 network,** trained on the lines, reads Mark's letters 88.9% right and whole glyphs 66.7%, and his marks above 76.6%, against 90.1% for the network trained off them. So training off the lines (box 2) helps on his drawings too.
   - The drawings read wrong are on `data/samples/runes-drawings-wrong.png` and `tengwar-drawings-wrong.png`.
   - **Would finding a Tengwar letter's body and stems help?** Mark asked (2026-12-03), since runes are fitted to the lines and Tengwar aren't. The best such a method could do was tried: each Tengwar drawing moved and scaled so its top and bottom match the model Mark copied. The letter is still read 92.0% right, and the whole glyph 78.7%, against 77.8%. Mark's letters are drawn at a median 0.99 of the model's height, half of them within 0.92 to 1.04, with their middles a median 0.05 of a letter body higher. So his Tengwar mistakes come from shapes and small marks, not from where the letters sit, and Tengwar stay as they are.
+- [ ] Close the gap with more varied training pictures (Mark, 2026-12-03).
+  - **What:** raise the variation amount from medium (`generate.AMOUNT`), and let straight strokes bend a little, as Mark draws rune branches (`vary.py`). Then train both networks again and score them with `uv run python -m tengwar.measure`.
+  - **Where it starts:** on Mark's test set, runes 90.9%, the Tengwar letter 92.0% and the whole glyph 77.8% (box 5, with runes fitted from 0.45). On the validation pictures, runes 99.75%, the Tengwar letter 98.42% and the whole glyph 83.84%.
+  - **Watch for:** glyphs that differ by one stroke, which more variation can blur: the mirror pairs, the height pairs, and the cirth Mark's drawings already confuse (14, 16 and 17; 19, 18 and 22). Mark checks the sample sheets before training, as in step 2.
+  - **Only one or two changes** are judged by the test set, so that its score stays a fair measure of the networks.
 
 ### 5. Glyph tab
 
@@ -581,7 +587,7 @@ The largest risk is the gap between synthetic training data and real handwriting
 - [ ] Remove the hook above, as Mark decided (2026-12-01). It is one of the 16 marks in `reference/tengwar_marks.csv`, it has its own output in the Tengwar network, and it is in the training pictures, so removing it means training the network again. 6 test drawings carry it (prompts 30, 49, 62, 73, 114 and 123), and 3 prompts still to come do (139, 141 and 212).
 - [ ] Should the test set keep two marks stacked above a letter? Mark has not seen two marks stacked above (2026-12-01). Still to be drawn: a vowel mark over the bar above on noldo and ampa (prompts 200 and 218).
 - [x] Lower `fit_from` from 0.6 to 0.45? Yes (Mark, 2026-12-03). On his runes it lifts the score from 88.8% to 90.9%, and cirth 55a and 56a, at most 0.36 tall, stay short (step 4, box 5).
-- [ ] How to close the gap: raise the variation amount, the first remedy step 2 named, and how many drawings the fine-tuning set needs (step 4, box 5).
+- [x] How to close the gap: raise the variation amount, the first remedy step 2 named, and how many drawings the fine-tuning set needs (step 4, box 5). More varied training pictures, without a fine-tuning set for now (Mark, 2026-12-03): see "Decisions so far" and step 4's last box.
 - [ ] Under what licence are Mark's drawings in `drawings/` published? The repo's MIT License covers them unless the README says otherwise (step 4, box 3).
 - [x] Should visitors be able to contribute drawings, and where would those be stored? No (Mark, 2026-11-29): the site's demos have no server, analytics or cookies, so drawings come only from the local collection mode.
 
