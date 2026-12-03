@@ -26,7 +26,7 @@ import numpy as np
 from . import generate, paths, reference
 
 # Pictures per class in each split: for the Tengwar network, per letter. A Tengwar picture also carries
-# marks, which its six other heads learn, so it has more of them, as many in all as the rune network.
+# marks, which its five other heads learn, so it has more of them, as many in all as the rune network.
 COUNTS = {
     "runes": {"train": 2000, "validation": 200},
     "tengwar": {"train": 3000, "validation": 300},
@@ -66,7 +66,7 @@ DRAWN = {"runes": "shape", "tengwar": "letter"}
 
 def heads(script):
     """{head: its classes, in the order of the network's outputs}. The rune network has one head, every
-    shape in reference/runes.csv. The Tengwar network has a head for the letter and one for each of the six
+    shape in reference/runes.csv. The Tengwar network has a head for the letter and one for each of the five
     mark positions, in reference/tengwar_marks.csv's order, whose first class is NONE."""
     if script == "runes":
         return {"shape": [row["class"] for row in reference.runes()]}
