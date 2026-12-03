@@ -68,12 +68,11 @@ The marks written above or below a letter, or joined to it. Each **position** is
 | --- | --- | --- |
 | `above` | three dots, acute, dot, right curl, left curl, two dots, breve, and doubled acute and curls | vowels, and long vowels or ee and oo |
 | `bar_above` | a bar | a nasal before the letter |
-| `hook_above` | a small hook | a following w |
 | `bar_below` | a bar | a doubled consonant |
 | `below` | one dot or two | a silent e (English), or a following y (Quenya) |
 | `hook` | a hook joined to the bow | a following s |
 
-Their readings differ between the modes, and come with the mode tables in step 8. Mark chose these 16 marks on 2026-11-29. Two rarer marks are left out: three dots below (one sample, a variant of two dots below) and a short stroke below for a long vowel (modern use only).
+Their readings differ between the modes, and come with the mode tables in step 8. Mark chose 16 marks on 2026-11-29, and removed the hook above for a following w on 2026-12-03, since he has never seen it used, which leaves 15. Two rarer marks are left out too: three dots below (one sample, a variant of two dots below) and a short stroke below for a long vowel (modern use only).
 
 The Free Tengwar Font Project treats the doubled marks as two single marks, and Tengwar Formal CSUR and Tengwar Telcontar have no glyphs for them, so step 2's generator should draw each as a pair.
 

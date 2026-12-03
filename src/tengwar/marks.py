@@ -1,6 +1,6 @@
 """Placing the Tengwar marks on their letters in code (step 2, box 5).
 
-A training picture of a Tengwar letter may carry marks, at most one in each of the six positions (see
+A training picture of a Tengwar letter may carry marks, at most one in each of the five positions (see
 reference/tengwar_marks.csv). The letter and each mark are drawn from their own sources and varied as usual
 (vary.py), then placed together here, and then warped as one drawing (warp.py), so the whole picture slants
 alike.
@@ -25,10 +25,9 @@ all: then the marks there are left out (see generate.sample_marked).
 - **Above:** the mark's ink is centred across at the place, with its foot at the place's height, or higher
   if need be to clear the letter's ink beneath it by CLEAR: a place taken from one font's letter may meet a
   taller part of the same letter drawn from another. A mark goes into a notch, as on silme, if it fits
-  there between the parts of the letter below and above it. When there are two marks above, the bar or the
-  hook above goes next to the letter and the vowel mark above it, as Tecendil writes "ant": the three dots
-  over the bar over tinco (Mark, 2026-11-29). The bar and the hook above change the consonant, so they stay
-  with it; the example shows only the bar, so the hook above follows it by analogy.
+  there between the parts of the letter below and above it. When there are two marks above, the bar above
+  goes next to the letter and the vowel mark above it, as Tecendil writes "ant": the three dots over the bar
+  over tinco (Mark, 2026-11-29). The bar changes the consonant, so it stays with it.
 - **Below:** the same, with the top of the mark's ink at the place's height, stacked downwards, in a random
   order: no source here says which of the bar and the dots below comes first, and the fonts let any mark sit
   on any other. On lambe, the bar below goes inside the letter instead, and may cross its sides.
@@ -55,7 +54,6 @@ HOOK_FONTS = ["Constructium"]
 SLOTS = {
     "above": "above",
     "bar_above": "above",
-    "hook_above": "above",
     "bar_below": "below",
     "below": "below",
     "hook": "hook",
@@ -249,7 +247,7 @@ def composed(letter, letter_strokes, marks, rng, amount=1.0, places_=None, hook_
     for slot in ("above", "below", "inside"):
         stack = [position for position in marks if slot_of(position, places_) == slot]
         order = rng.permutation(len(stack))
-        if slot == "above":  # the bar or hook above next to the letter, then the vowel mark
+        if slot == "above":  # the bar above next to the letter, then the vowel mark
             order = sorted(range(len(stack)), key=lambda i: stack[i] == "above")
         pick, across, up = (
             rng.random(),

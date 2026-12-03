@@ -83,8 +83,8 @@ test('drawings saved from another list of prompts are found', () => {
   assert.deepEqual(mismatched(PROMPTS, [{ prompt: 1, label: 'certh_04' }]), [{ prompt: 1, label: 'certh_04' }]);
   assert.equal(mismatched(PROMPTS, [{ prompt: 7, label: 'certh_04' }]).length, 1);
   // A Tengwar label is the same whatever order its keys come in.
-  const label = { letter: 'tinco', above: 'acute', bar_above: null, hook_above: null, bar_below: null, below: null, hook: null };
-  const reordered = { hook: null, below: null, bar_below: null, hook_above: null, bar_above: null, above: 'acute', letter: 'tinco' };
+  const label = { letter: 'tinco', above: 'acute', bar_above: null, bar_below: null, below: null, hook: null };
+  const reordered = { hook: null, below: null, bar_below: null, bar_above: null, above: 'acute', letter: 'tinco' };
   assert.deepEqual(mismatched([{ id: 0, label }], [{ prompt: 0, label: reordered }]), []);
   assert.equal(mismatched([{ id: 0, label }], [{ prompt: 0, label: { ...label, above: 'dot' } }]).length, 1);
 });
@@ -93,7 +93,7 @@ test('a prompt is named in words', () => {
   assert.equal(title('certh_01'), 'certh 1');
   assert.equal(title('certh_38a'), 'certh 38a');
   assert.equal(title('rune_stan'), 'rune stan');
-  const bare = { letter: 'silme_nuquerna', above: null, bar_above: null, hook_above: null, bar_below: null, below: null, hook: null };
+  const bare = { letter: 'silme_nuquerna', above: null, bar_above: null, bar_below: null, below: null, hook: null };
   assert.equal(title(bare), 'silme nuquerna');
   assert.equal(title({ ...bare, letter: 'tinco', above: 'three_dots' }), 'tinco, with three dots above');
   assert.equal(title({ ...bare, letter: 'tinco', above: 'three_dots', bar_above: 'bar_above' }), 'tinco, with three dots above and bar above');

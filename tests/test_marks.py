@@ -62,19 +62,18 @@ def test_the_bar_above_goes_next_to_the_letter_and_the_vowel_mark_above_it():
     """As Tecendil writes "ant": the three dots over the bar over tinco."""
     three_dots = [[(0.0, 0.0)], [(0.2, 0.0)], [(0.1, 0.15)]]
     for seed in range(10):
-        for near in ("bar_above", "hook_above"):
-            drawn, _ = marks.composed(
-                "tinco",
-                STEM,
-                {"above": three_dots, near: BAR},
-                generate.random("order", near, seed),
-                places_={"above": place(1.15)},
-            )
-            added = drawn[len(STEM) :]
-            bar = [s for s in added if len(s) == 2]
-            dots = [s for s in added if len(s) == 1]
-            assert len(bar) == 1 and len(dots) == 3
-            assert heights(bar, 0).max() < heights(dots, 0).min()
+        drawn, _ = marks.composed(
+            "tinco",
+            STEM,
+            {"above": three_dots, "bar_above": BAR},
+            generate.random("order", "bar_above", seed),
+            places_={"above": place(1.15)},
+        )
+        added = drawn[len(STEM) :]
+        bar = [s for s in added if len(s) == 2]
+        dots = [s for s in added if len(s) == 1]
+        assert len(bar) == 1 and len(dots) == 3
+        assert heights(bar, 0).max() < heights(dots, 0).min()
 
 
 def test_a_mark_goes_in_a_notch_that_has_room_and_above_the_letter_if_not():
@@ -159,7 +158,6 @@ def test_random_marks_keep_the_rules():
             if "hook" in chosen:
                 assert letter in marks.HOOK_LETTERS
                 assert "below" not in chosen and "bar_below" not in chosen
-            assert not ("bar_above" in chosen and "hook_above" in chosen)
     assert seen == set(marks.positions())  # every mark turns up
 
 

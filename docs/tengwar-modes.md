@@ -51,7 +51,7 @@ In all three modes, ore is r before a consonant and at the end of a word, and ro
 | double_right_curl | long ó | – | oo |
 | double_left_curl | long ú | – | – |
 | bar_above | nn, mm (Omniglot only) | a nasal before the letter, and nn, mm | a nasal before the letter; "and" on ando |
-| hook_above | – | a following w | a following w |
+| hook above (not a class since 2026-12-03) | – | a following w | a following w |
 | bar_below | a long consonant | ll | a doubled letter; "of the" on extended ampa |
 | dot_below | – | – | a silent e |
 | two_dots_below | a following y | – | – |
