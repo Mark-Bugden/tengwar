@@ -5,13 +5,11 @@ the lines are made on the finished drawing, varied and then warped (warp.py); te
 Like test_generator.py, these need no fonts: they vary the committed stroke definitions.
 """
 
-import re
-
 import numpy as np
 import pytest
 from scipy import ndimage
 
-from tengwar import generate, guides, reference, render, strokes, vary
+from tengwar import generate, guides, lookalikes, render, strokes, vary
 
 SCRIPTS = ("runes", "tengwar")
 SEEDS = range(12)
@@ -186,30 +184,32 @@ def test_curls_vary_but_always_turn_their_own_way(definitions):
         assert np.percentile(turns, 10) < 80, name  # and some hardly curled
 
 
-def mirror_pairs():
-    pairs = []
-    for row in reference.runes():
-        found = re.match(r"mirror image of (\d+)(a?)", row["shape"])
-        if found:
-            pairs.append((row["class"], f"certh_{int(found[1]):02d}{found[2]}"))
-    return pairs
+def blurred(ink, centre=None):
+    """Blurred, so a line moved a pixel or two still overlaps where it was, and moved so that the middle of
+    its ink is at `centre`, if given."""
+    ink = ndimage.gaussian_filter(ink, 2)
+    if centre is not None:
+        ink = ndimage.shift(ink, np.subtract(centre, ndimage.center_of_mass(ink)), order=1)
+    return ink / np.linalg.norm(ink)
 
 
-def test_there_are_mirror_pairs_to_check():
-    assert ("certh_03", "certh_01") in mirror_pairs() and len(mirror_pairs()) >= 15
+def nearer_own_than_mirror(ink, own, twin):
+    """Whether a drawing is more like its own class's source than its mirror image's, both moved onto the
+    drawing's middle, so that only their shapes are compared: a short stroke, such as certh 55a, moved a
+    little can otherwise overlap its mirror image more, though it still slants its own way."""
+    centre = ndimage.center_of_mass(ndimage.gaussian_filter(ink, 2))
+    drawn = blurred(ink)
+    return (drawn * blurred(own, centre)).sum() > (drawn * blurred(twin, centre)).sum()
 
 
-@pytest.mark.parametrize(("name", "twin"), mirror_pairs())
+@pytest.mark.parametrize(("name", "twin"), lookalikes.mirror_pairs())
 def test_a_varied_glyph_stays_nearer_its_own_class_than_its_mirror_image(definitions, name, twin):
     runes = definitions["runes"]
-
-    def blurred(ink):
-        """Blurred, so a line moved a pixel or two still overlaps where it was."""
-        ink = ndimage.gaussian_filter(ink, 2)
-        return ink / np.linalg.norm(ink)
-
-    own = blurred(source(runes[name][0]).draw("runes", 2.5))
-    other = blurred(source(runes[twin][0]).draw("runes", 2.5))
+    own = source(runes[name][0]).draw("runes", 2.5)
+    other = source(runes[twin][0]).draw("runes", 2.5)
     for seed in range(10):
-        drawn = blurred(render.draw(stroke_varied("runes", name, runes[name][0], seed), "runes", 2.5))
-        assert (drawn * own).sum() > (drawn * other).sum(), (name, seed)
+        drawn = render.draw(stroke_varied("runes", name, runes[name][0], seed), "runes", 2.5)
+        assert nearer_own_than_mirror(drawn, own, other), (name, seed)
+        # The measure tells a drawing really mirrored from its own class.
+        mirrored = [[(1 - x, y) for x, y in s] for s in stroke_varied("runes", name, runes[name][0], seed)]
+        assert not nearer_own_than_mirror(render.draw(mirrored, "runes", 2.5), own, other), (name, seed)

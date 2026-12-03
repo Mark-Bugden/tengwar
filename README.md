@@ -4,7 +4,7 @@ One browser demo that recognises hand-drawn Tengwar and both kinds of Tolkien's 
 
 The title and the slug, `tengwar`, are both open questions in the plan.
 
-**Status:** set up, as of November 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. The demo turns a drawing into the networks' picture. Mark has drawn the test set, 565 glyphs, on the collection page. The networks read 90.9% of his runes and 92.0% of his Tengwar letters right, against more than 98% of the synthetic pictures, and closing that gap is next. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
+**Status:** set up, as of December 2026. The demo is a stub with a drawing board, which shows the guide lines but recognises nothing yet. Both networks are trained on synthetic pictures. The demo turns a drawing into the networks' picture. Mark has drawn the test set on the collection page: 556 glyphs, since the 9 carrying the hook above, a mark now removed, were taken out. Trained on more varied pictures, the networks read 94.1% of his runes and 94.0% of his Tengwar letters right, up from 90.9% and 92.6%, though the marks above his Tengwar are read worse than before. The plan, the decisions so far and the milestones are in [docs/plan.md](docs/plan.md), which records how far the build has got.
 
 ## Repository layout
 
@@ -58,7 +58,7 @@ uv run python -m tengwar.train runes
 uv run python -m tengwar.train tengwar
 ```
 
-It writes the training pictures, the network, its scores and its exported weights into `data/`, which git ignores. `uv run python -m tengwar.measure` then scores the exported networks on Mark's test drawings, in seconds. `--hold-out FONT` trains without one font's pictures instead, and scores the network on them, to see how well it reads a font it has never seen.
+It writes the training pictures, the network, its scores and its exported weights into `data/`, which git ignores. `uv run python -m tengwar.measure` then scores the exported networks on Mark's test drawings, in seconds, and `uv run python -m tengwar.lookalikes` counts how often they mix up the mirror-image cirth and the Tengwar letters that differ in height, on each set of validation pictures kept. `--hold-out FONT` trains without one font's pictures instead, and scores the network on them, to see how well it reads a font it has never seen.
 
 ## Fonts and tools
 

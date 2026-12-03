@@ -25,8 +25,10 @@ from .fonts import FONTS
 SEED = 20261129
 
 # How much each picture's strokes are varied: Mark chose the medium amount on 2026-11-29, from the low,
-# medium and high amounts side by side on the amounts sheet.
-AMOUNT = vary.AMOUNTS["medium"]
+# medium and high amounts side by side on the amounts sheet, and raised it on 2026-12-03, to close the gap
+# between the training pictures and his handwriting (step 4). Above medium, only the shapes vary more
+# (vary.STEADY).
+AMOUNT = vary.AMOUNTS["high"]
 
 # The fonts pen matching draws from, with where each keeps its runes: "cirth" for the ConScript Cirth
 # code points, "runic" for Unicode's. Alco Sans's runes are Noto Sans Runic's, so they are left out.
@@ -59,12 +61,7 @@ TENGWAR_FONTS = [
 #
 # Alco Sans draws the s-hook as a long bar along the baseline, ending in a short tick, made to join the next
 # letter rather than to hang from the bow, so it is left out (step 2, box 5).
-#
-# Alcarin Tengwar's hook above is a bar whose left end curls up and right end turns down in thin, tapering
-# strokes. Its trace loses both ends and is a flat bar, the bar above's shape. Mark found it as a model on the
-# collection page (2026-11-30, step 4).
 SKIP = {
-    ("Alcarin Tengwar", "hook_above"),
     ("Constructium", "certh_55a"),
     ("Constructium", "certh_56a"),
     ("Tengwar Formal CSUR", "breve"),
@@ -215,7 +212,6 @@ def sample(script, name, rng, amount=AMOUNT):
 MARK_CHANCE = {
     "above": 0.5,
     "bar_above": 0.15,
-    "hook_above": 0.1,
     "bar_below": 0.1,
     "below": 0.15,
     "hook": 0.2,
@@ -225,8 +221,7 @@ MARK_CHANCE = {
 def random_marks(letter, rng, chance=None):
     """Random marks for a Tengwar letter: {position: mark class}, each position carrying one of its marks with
     the chance given. The s-hook goes only on letters that can carry it (marks.HOOK_LETTERS), and never with
-    a mark below, since it hangs where they go. At most two marks go above, so a stack fits the picture: the
-    bar and the hook above aren't drawn together."""
+    a mark below, since it hangs where they go. At most two marks go above, the vowel mark and the bar."""
     chance = chance or MARK_CHANCE
     by_position = {}
     for name, position in marks.positions().items():
@@ -236,9 +231,6 @@ def random_marks(letter, rng, chance=None):
         hit, pick = rng.random(2)
         if hit < chance[position] and (position != "hook" or letter in marks.HOOK_LETTERS):
             chosen[position] = names[int(pick * len(names))]
-    drop = "bar_above" if rng.random() < 0.5 else "hook_above"
-    if "bar_above" in chosen and "hook_above" in chosen:
-        del chosen[drop]
     if "hook" in chosen:  # it hangs where the marks below go
         for position in ("bar_below", "below"):
             chosen.pop(position, None)

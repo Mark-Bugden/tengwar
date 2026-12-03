@@ -135,13 +135,12 @@ def test_the_tengwar_letters_have_their_free_tengwar_code_points(letters):
     assert primary == list(range(0xE000, 0xE018))
 
 
-def test_there_are_16_tengwar_marks_in_six_positions(marks):
-    assert len(marks) == 16
+def test_there_are_15_tengwar_marks_in_five_positions(marks):
+    assert len(marks) == 15
     assert_unique(row["class"] for row in marks)
     assert Counter(row["position"] for row in marks) == {
         "above": 10,
         "bar_above": 1,
-        "hook_above": 1,
         "bar_below": 1,
         "below": 2,
         "hook": 1,

@@ -2,7 +2,7 @@
 // still match the prompts, how a prompt is named, and a drawing's strokes as they are saved.
 
 /** A Tengwar label's mark positions, in the order the network's heads have them. */
-export const POSITIONS = ['above', 'bar_above', 'hook_above', 'bar_below', 'below', 'hook'];
+export const POSITIONS = ['above', 'bar_above', 'bar_below', 'below', 'hook'];
 
 /** The first prompt not yet drawn, in the order the page asks for them, or null once all are. */
 export function next(prompts, saved) {

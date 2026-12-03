@@ -8,12 +8,13 @@ same while Mark draws it. `python -m tengwar.collect` adds the models and writes
 which git ignores, since the models are traced from the fonts, as pen matching's sources are.
 
 **The test set** (Mark, 2026-11-30) is five drawings of each rune shape, 340, and five of each Tengwar
-letter, 225. Of each letter's five, one is bare and four carry marks. Each of the 16 marks is on 12 of those
-180 marked drawings, each time on a different letter. Only 12 of them carry two marks, since two are rare in
-writing, and the rest one. The marks keep the generator's rules (allowed), and every letter carrying them has
-room for them on the board, as some font draws it. Hyarmen and upright silme and esse carry no mark above, so
-the 11 drawings of them dealt one are bare instead (NO_MARK_ABOVE). Each network's prompts come in a random
-order, so that a class's drawings are spread out.
+letter, 225. Of each letter's five, one is bare and four carry marks. Each of the 16 marks was dealt onto 12
+of those 180 marked drawings, each time on a different letter. Only 12 of them carry two marks, since two are
+rare in writing, and the rest one. The marks keep the generator's rules (allowed), and every letter carrying
+them has room for them on the board, as some font draws it. Hyarmen and upright silme and esse carry no mark
+above, so the 11 drawings of them dealt one are bare instead (NO_MARK_ABOVE). Each network's prompts come in a
+random order, so that a class's drawings are spread out. When Mark removed the hook above (2026-12-03), the 9
+prompts and drawings carrying it left the set, which keeps 216 Tengwar drawings.
 
 **Models** (Mark, 2026-11-30): each prompt's model is one of the class's sources, its stroke definition or one
 font's glyph traced to its centre lines (generate.sources), as the training pictures start before they are
@@ -35,26 +36,24 @@ from . import generate, marks, paths, reference, strokes, vary
 
 SETS = ("test", "finetune")
 NETWORKS = ("runes", "tengwar")
-POSITIONS = list(marks.SLOTS)  # above, bar_above, hook_above, bar_below, below, hook
+POSITIONS = list(marks.SLOTS)  # above, bar_above, bar_below, below, hook
 SLOTS = ("above", "below", "inside", "hook")
 
 PER_CLASS = 5  # drawings of each rune shape and each Tengwar letter in the test set
 MARKED = 4  # of each letter's five, the drawings that carry marks
-# How many marked drawings carry each mark, each on a different letter, and how many of the 180 carry two
-# marks rather than one: two marks on a letter are rare in writing (Mark, 2026-11-30). The 16 marks, each on
-# MARK_TIMES drawings, fill the 180 drawings with DOUBLES to spare.
+# How many marked drawings carry each mark, each on a different letter. Two marks on a letter are rare in
+# writing (Mark, 2026-11-30), so DOUBLES, the drawings that carry two marks rather than one, are only those
+# the marks fill beyond the 180: 12 when there were 16 marks, and none with the 15 since the hook above was
+# removed.
 MARK_TIMES = 12
-DOUBLES = 12
+DOUBLES = len(marks.positions()) * MARK_TIMES - len(reference.tengwar_letters()) * MARKED
 TRIES = 200  # random tries at dealing the marks onto the letters' drawings
 
-# Letters that never carry a mark above, with the bar or the hook above, in the hand-drawn set: writers turn
+# Letters that never carry a mark above, or the bar above, in the hand-drawn set: writers turn
 # silme and esse upside down, as silme nuquerna and esse nuquerna, to make room for one, and hyarmen seldom
 # takes one (Mark, 2026-11-30). A drawing of one dealt a mark above is drawn without it.
 NO_MARK_ABOVE = {"hyarmen", "silme", "esse"}
 
-# Sources never shown as a model: Constructium's hook above is a small wave whose wiggles are thinner than the
-# pen, so drawn with the pen it is a lumpy, wavering bar (Mark, 2026-11-30). A model shows another font's.
-NOT_MODELS = {("hook_above", "Constructium (definition)")}
 MODEL_SIZES = (1, 0.85, 0.7, 0.55)  # how big a model's marks may be drawn, tried in turn until they fit
 
 
@@ -70,11 +69,10 @@ def marks_of(label_):
 
 def allowed(letter, marks_):
     """Whether a letter may carry these marks, {position: mark}, by the generator's rules: the s-hook only on
-    the letters that carry it, and not with a mark below, where it hangs; and never the bar and the hook above
-    together."""
-    if "hook" in marks_ and (letter not in marks.HOOK_LETTERS or {"bar_below", "below"} & marks_.keys()):
-        return False
-    return not {"bar_above", "hook_above"} <= marks_.keys()
+    the letters that carry it, and not with a mark below, where it hangs."""
+    if "hook" not in marks_:
+        return True
+    return letter in marks.HOOK_LETTERS and not {"bar_below", "below"} & marks_.keys()
 
 
 def without_marks_above(label_):
@@ -149,11 +147,12 @@ def tengwar_model(letter, marks_, source, tidy=True):
     unvaried, at the font's own places where it has them. Returns the strokes and {"letter": source label,
     position: source label}, or None if a mark has no room.
 
-    `tidy` passes over the sources in NOT_MODELS, and smooths a curl as the training pictures' are, since the
-    traces of Constructium's bold curls wobble. A tidied mark can be bigger, and have no room where the mark
-    as traced has, so then each mark's other sources are tried in turn, and then all the marks made smaller,
-    down to MODEL_SIZES' least: Tengwar Formal CSUR's and FreeMonoTengwar's hooks above are four times as tall
-    as Constructium's, and with a curl above them they run off the board even on osse."""
+    `tidy` smooths a curl as the training pictures' are, since the traces of Constructium's bold curls wobble.
+    A tidied mark can be bigger, and have no room where the mark as traced has, so then each mark's other
+    sources are tried in turn, and then all the marks made smaller, down to MODEL_SIZES' least. That was made
+    for the hooks above of Tengwar Formal CSUR and FreeMonoTengwar, four times as tall as Constructium's,
+    which with a curl above them ran off the board even on osse, until the hook above was removed
+    (2026-12-03)."""
     font = font_of(source)
     choices = []
     for position, name in marks_.items():
@@ -161,8 +160,6 @@ def tengwar_model(letter, marks_, source, tidy=True):
         if position == "hook":
             form = strokes.unicode_name(marks.hook_form(letter))
             options = [s for s in options if s.char == form] or options
-        if tidy:
-            options = [s for s in options if (name, s.label) not in NOT_MODELS]
         first = next((s for s in options if font_of(s) == font), options[0])
         choices.append([first, *(s for s in options if s is not first)] if tidy else [first])
     every = {slot: marks.places().get((letter, slot), []) for slot in SLOTS}

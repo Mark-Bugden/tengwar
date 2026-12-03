@@ -10,7 +10,6 @@ double_acute,above,U+E048,two acutes side by side,"Some fonts lack the doubled m
 double_right_curl,above,U+E04E,two right curls side by side,
 double_left_curl,above,U+E04F,two left curls side by side,
 bar_above,bar_above,U+E050,"a straight bar, or a tilde",
-hook_above,hook_above,U+E052,"a short bar with its right end turned down, or a small wave",
 bar_below,bar_below,U+E051,"a straight bar, or a wavy line",
 dot_below,below,U+E045,a dot,
 two_dots_below,below,U+E043,two dots side by side,

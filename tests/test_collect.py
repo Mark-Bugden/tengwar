@@ -30,7 +30,6 @@ def no_room_below_the_long_carrier(letter, marks_):
 def test_marks_keep_the_generators_rules():
     assert collect.allowed("tinco", {"above": "acute", "bar_above": "bar_above"})
     assert collect.allowed("tinco", {"above": "acute", "hook": "hook"})
-    assert not collect.allowed("tinco", {"bar_above": "bar_above", "hook_above": "hook_above"})
     assert not collect.allowed("tinco", {"hook": "hook", "below": "dot_below"})
     assert not collect.allowed("tinco", {"hook": "hook", "bar_below": "bar_below"})
     assert not collect.allowed("long_carrier", {"hook": "hook"})
@@ -54,7 +53,7 @@ def test_each_letter_is_drawn_bare_once_and_with_marks_four_times(fits):
 
 
 @pytest.mark.parametrize("fits", [everything_fits, no_room_below_the_long_carrier])
-def test_each_mark_is_on_twelve_letters_and_twelve_drawings_carry_two(fits):
+def test_each_mark_is_on_twelve_letters_and_only_marks_to_spare_make_a_second(fits):
     labels = collect.tengwar_labels(np.random.default_rng(2), fits)
     letters = collections.defaultdict(list)
     for item in labels:
@@ -65,7 +64,8 @@ def test_each_mark_is_on_twelve_letters_and_twelve_drawings_carry_two(fits):
         assert len(on) == collect.MARK_TIMES, name
         assert len(set(on)) == collect.MARK_TIMES, f"{name} is on a letter twice"
     counts = collections.Counter(len(collect.marks_of(item)) for item in labels)
-    assert counts == {0: 45, 1: 168, 2: 12}
+    assert counts == collections.Counter({0: 45, 1: 180 - collect.DOUBLES, 2: collect.DOUBLES})
+    assert collect.DOUBLES == 0  # 15 marks, each on 12 drawings, fill the 180 marked drawings exactly
 
 
 def test_the_marks_are_dealt_the_same_each_time():
@@ -86,6 +86,9 @@ def test_a_model_is_centred_across_and_rounded():
 
 # The test set's list of prompts, committed so that it stays the same while Mark draws it.
 LISTED = json.loads(collect.listing_path("test").read_text(encoding="utf-8"))
+# The Tengwar prompts that carried the hook above, which left the test set with their drawings when Mark
+# removed the hook above (2026-12-03).
+HOOK_ABOVE_PROMPTS = {30, 49, 62, 73, 114, 123, 139, 141, 212}
 
 
 def test_the_page_reads_the_committed_list_written_a_prompt_to_a_line():
@@ -96,8 +99,8 @@ def test_the_page_reads_the_committed_list_written_a_prompt_to_a_line():
 
 def test_the_test_sets_prompts_are_numbered_in_the_order_they_are_asked_for():
     assert LISTED["set"] == "test"
-    for network in collect.NETWORKS:
-        assert [prompt["id"] for prompt in LISTED[network]] == list(range(len(LISTED[network])))
+    assert [prompt["id"] for prompt in LISTED["runes"]] == list(range(340))
+    assert [prompt["id"] for prompt in LISTED["tengwar"]] == sorted(set(range(225)) - HOOK_ABOVE_PROMPTS)
     runes = [prompt["label"] for prompt in LISTED["runes"]]
     assert collections.Counter(runes) == {name: collect.PER_CLASS for name in RUNES}
     assert runes != [name for name in RUNES for _ in range(collect.PER_CLASS)]
@@ -106,10 +109,11 @@ def test_the_test_sets_prompts_are_numbered_in_the_order_they_are_asked_for():
 def test_the_test_sets_tengwar_letters_carry_the_marks_mark_chose():
     labels = [prompt["label"] for prompt in LISTED["tengwar"]]
     each = collections.Counter(item["letter"] for item in labels)
-    assert each == {name: collect.PER_CLASS for name in LETTERS}
+    fewer = ["ampa", "esse_nuquerna", "nwalme", "calma", "hwesta", "parma", "short_carrier", "ando", "umbar"]
+    assert each == {name: collect.PER_CLASS - (name in fewer) for name in LETTERS}
     bare = collections.Counter(item["letter"] for item in labels if not collect.marks_of(item))
     assert bare == {name: 1 for name in LETTERS} | {"hyarmen": 5, "silme": 4, "esse": 5}
-    assert collections.Counter(len(collect.marks_of(item)) for item in labels) == {0: 56, 1: 158, 2: 11}
+    assert collections.Counter(len(collect.marks_of(item)) for item in labels) == {0: 56, 1: 152, 2: 8}
     letters = collections.defaultdict(list)
     for item in labels:
         carried = collect.marks_of(item)
@@ -165,8 +169,6 @@ def test_every_tengwar_model_carries_all_its_marks_on_the_board(made):
     for prompt in made["tengwar"]:
         carried = collect.marks_of(prompt["label"])
         assert set(prompt["model"]) == {"letter", *carried}
-        shown = {(name, prompt["model"][position]) for position, name in carried.items()}
-        assert not shown & collect.NOT_MODELS
         letters = [s.label for s in generate.sources("tengwar", prompt["label"]["letter"])]
         assert prompt["model"]["letter"] in letters
         points = np.array([p for stroke in prompt["strokes"] for p in stroke])
@@ -267,5 +269,6 @@ def test_every_saved_drawing_is_whole(path):
     for line in path.read_text(encoding="utf-8").splitlines():
         assert json.loads(line)
     if set_ == "test":
-        listed = LISTED[network]
-        assert all(listed[drawing["prompt"]]["label"] == drawing["label"] for drawing in drawings)
+        listed = {prompt["id"]: prompt["label"] for prompt in LISTED[network]}
+        assert sorted(prompts) == sorted(listed)  # every prompt drawn, once
+        assert all(listed[drawing["prompt"]] == drawing["label"] for drawing in drawings)

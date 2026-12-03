@@ -26,9 +26,16 @@ import numpy as np
 
 from . import collect, dataset, export, forward, paths, preprocess, sheets, train
 
-# The exported networks scored, and the drawings each reads: the Tengwar network trained off the lines, which
-# the demo will use, and the one trained on them in step 3, for comparison.
-NETWORKS = {"runes": "runes", "tengwar": "tengwar", "tengwar-on-lines": "tengwar"}
+# The exported networks scored, and the drawings each reads: the networks the demo will use, and for
+# comparison, those trained on the medium amount of variation before step 4's last box, and the Tengwar
+# network trained on the lines in step 3. Those that aren't in data/model/ are passed over.
+NETWORKS = {
+    "runes": "runes",
+    "tengwar": "tengwar",
+    "runes-medium": "runes",
+    "tengwar-medium": "tengwar",
+    "tengwar-on-lines": "tengwar",
+}
 Z = 1.96  # for a 95% interval
 
 
@@ -43,7 +50,7 @@ def interval(accuracy, count):
 
 def labels(drawings, heads):
     """{head: (n,) class indices} for the drawings, as dataset.py labels its pictures: a Tengwar position with
-    no mark is dataset.NONE."""
+    no mark is dataset.NONE, as is a position an older network has and the drawings don't, the hook above."""
     result = {}
     for head, names in heads.items():
         index = {name: i for i, name in enumerate(names)}
@@ -52,7 +59,7 @@ def labels(drawings, heads):
         elif head == "letter":
             result[head] = np.array([index[d["label"]["letter"]] for d in drawings])
         else:
-            result[head] = np.array([index[d["label"][head] or dataset.NONE] for d in drawings])
+            result[head] = np.array([index[d["label"].get(head) or dataset.NONE] for d in drawings])
     return result
 
 
@@ -64,8 +71,10 @@ def scores(script, heads, logits, truth):
     """For each head, the accuracy with its interval, the classes read wrong most often, and the commonest
     confusions. For a mark position, also the accuracy on the drawings carrying a mark there, and how many
     without one were read as having one. For the rune network, the same within each rune system, as train.py
-    scores them. For the Tengwar network, the share read wholly right, with and without the hook above, which
-    Mark has flagged for removal, and the letter on bare drawings and marked ones."""
+    scores them. For the Tengwar network, the share read wholly right, the letter and every position in the
+    class list, and the letter on bare drawings and marked ones. A network trained before Mark removed the
+    hook above (2026-12-03) still has a head for it, which is scored like the others but left out of the
+    whole, so that older and newer networks are judged alike."""
     result = {}
     for head, names in heads.items():
         t, p = truth[head], logits[head].argmax(axis=1)
@@ -92,11 +101,9 @@ def scores(script, heads, logits, truth):
                 "confusions": train.confusions(t[mine], p, names),
             }
     if script == "tengwar":
-        right = {h: logits[h].argmax(axis=1) == truth[h] for h in heads}
+        right = {h: logits[h].argmax(axis=1) == truth[h] for h in heads if h in dataset.heads(script)}
         whole = np.all(list(right.values()), axis=0)
         result["whole"] = scored(train.share(whole), len(whole))
-        without_hook = np.all([r for h, r in right.items() if h != "hook_above"], axis=0)
-        result["whole_without_hook_above"] = scored(train.share(without_hook), len(without_hook))
         marked = np.any([truth[h] != 0 for h in heads if h != "letter"], axis=0)
         result["letter"]["bare"] = scored(train.share(right["letter"][~marked]), int((~marked).sum()))
         result["letter"]["marked"] = scored(train.share(right["letter"][marked]), int(marked.sum()))

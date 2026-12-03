@@ -13,7 +13,7 @@ from tengwar import dataset, export, forward, generate, marks, reference, render
 
 RUNES = dataset.heads("runes")["shape"]
 TENGWAR = dataset.heads("tengwar")
-POSITIONS = ["above", "bar_above", "hook_above", "bar_below", "below", "hook"]
+POSITIONS = ["above", "bar_above", "bar_below", "below", "hook"]
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def test_the_tengwar_network_has_a_letter_head_and_one_head_for_each_mark_positi
     for row in reference.tengwar_marks():
         assert row["class"] in TENGWAR[row["position"]]
     sizes = {position: len(TENGWAR[position]) for position in POSITIONS}
-    assert sizes == {"above": 11, "bar_above": 2, "hook_above": 2, "bar_below": 2, "below": 3, "hook": 2}
+    assert sizes == {"above": 11, "bar_above": 2, "bar_below": 2, "below": 3, "hook": 2}
     assert all(TENGWAR[position][0] == dataset.NONE for position in POSITIONS)
 
 
@@ -86,7 +86,6 @@ def test_tengwar_pictures_are_labelled_with_their_letter_and_marks(definitions_o
     # Every mark turns up, and the rules of random_marks hold.
     for position in POSITIONS:
         assert set(labels[position]) == set(range(len(TENGWAR[position]))), position
-    assert not ((labels["bar_above"] > 0) & (labels["hook_above"] > 0)).any()
     assert not ((labels["hook"] > 0) & ((labels["below"] > 0) | (labels["bar_below"] > 0))).any()
     carries = np.isin(np.array(letters)[made.labels["letter"]], list(marks.HOOK_LETTERS))
     assert not (labels["hook"][~carries] > 0).any()
@@ -129,10 +128,10 @@ def test_tengwar_pictures_are_moved_off_the_lines_and_rune_pictures_are_not(defi
     assert moved == []
 
 
-def test_about_one_tengwar_picture_in_five_is_a_bare_letter():
+def test_about_one_tengwar_picture_in_four_is_a_bare_letter():
     rng = np.random.default_rng(4)
     chosen = [generate.random_marks(letter, rng, dataset.MARK_MIX) for letter in TENGWAR["letter"] * 200]
-    assert 0.18 < np.mean([not c for c in chosen]) < 0.25
+    assert 0.21 < np.mean([not c for c in chosen]) < 0.29
     assert 0.47 < np.mean(["above" in c for c in chosen]) < 0.53
 
 
@@ -265,7 +264,7 @@ def test_the_network_has_the_planned_maps_and_size():
     assert net(torch.zeros(2, 48, 48))["shape"].shape == (2, 68)
     assert sum(v.size for v in network.weights(net).values()) == 108_132
     tengwar = network.Network({head: len(names) for head, names in TENGWAR.items()})
-    assert sum(v.size for v in network.weights(tengwar).values()) == 108_067
+    assert sum(v.size for v in network.weights(tengwar).values()) == 107_937
 
 
 def test_the_numpy_forward_pass_matches_pytorch():

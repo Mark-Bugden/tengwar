@@ -10,7 +10,7 @@ A picture's random numbers are seeded by its split, its class and its chunk of C
 pictures come out however many processes make them.
 
 A Tengwar picture is a letter carrying random marks, placed in code (generate.sample_marked), with each
-position carrying a mark as often as MARK_MIX says. Its label is the letter and the mark in each of the six
+position carrying a mark as often as MARK_MIX says. Its label is the letter and the mark in each of the five
 positions, or NONE: a mark left out of the picture for lack of room is NONE too. The drawing is also made a
 little taller or shorter, and raised or lowered, as a hand misses the guide lines (warp.off_lines, step 4).
 """
@@ -48,13 +48,12 @@ INPUTS = [
 # How often each position carries a mark in a Tengwar training picture (step 3). Above, the commonest
 # position, carries one half the time, so the network can't score well there by always answering "none",
 # and each of its ten marks is on 5% of the pictures. The other positions carry one less often, so that
-# about one picture in five is a bare letter, as visitors will often draw on the Glyph tab. random_marks
-# keeps step 2's rules: the bar and the hook above aren't drawn together, the s-hook goes only on the
-# letters that carry it, and never with a mark below.
+# about one picture in five is a bare letter, as visitors will often draw on the Glyph tab. Since the hook
+# above was removed (Mark, 2026-12-03), with the other chances kept, about one in four is. random_marks keeps
+# step 2's rules: the s-hook goes only on the letters that carry it, and never with a mark below.
 MARK_MIX = {
     "above": 0.5,
     "bar_above": 0.15,
-    "hook_above": 0.15,
     "bar_below": 0.15,
     "below": 0.2,
     "hook": 0.2,

@@ -7,6 +7,8 @@ of a glyph by hand are the same (step 2, box 3).
   doesn't move points up or down near a line, and each line is missed only by a little: how near a stem
   comes to it. A letter with a stem up never drifts into the short letter with the same body.
 - **Curves:** each curved piece bows out more or less. On the lines only its width changes, not its height.
+- **Bends:** each straight line that no other line ends on may bend into a gentle curve, either way, as Mark
+  draws rune branches (2026-12-03).
 - **Joins:** wherever a line ends on another, or two lines meet at a corner, the line may stop short of the
   other (a gap) or run on past it (an overshoot). Strokes are split at their corners first, so this happens
   whether or not the traced strokes lift the pen there, and how a glyph is split into strokes doesn't matter
@@ -16,8 +18,9 @@ of a glyph by hand are the same (step 2, box 3).
 
 Nothing is mirrored: many cirth are mirror images of each other, and are different classes.
 
-`amount` scales all of it: 1 is the medium amount, and AMOUNTS names the three on the amounts sheet. The
-random draws don't depend on it, so one seed gives the same drawing at each amount, more or less changed.
+`amount` scales all of it: 1 is the medium amount, and AMOUNTS names the three on the amounts sheet. Above
+the medium amount, the joins and the guide lines vary no more (STEADY). The random draws don't depend on it,
+so one seed gives the same drawing at each amount, more or less changed.
 """
 
 import numpy as np
@@ -35,6 +38,9 @@ REACH = 0.35  # the distance over which the displacement changes, in board units
 LINE = 0.03  # typical miss of a guide line, in board units; never more than twice this
 FADE = 0.15  # within this distance of a guide line, up-and-down movement fades out, in board units
 BULGE = 0.12  # typical change in how far a curve bows out, as a fraction
+STRAIGHT = 0.08  # a piece that bows out less than this fraction of its length is a straight line
+BEND = 0.05  # typical bow of a straight line bent into a curve, as a fraction of its length
+BEND_POINTS = 9  # a straight line is bent through at least this many points
 JOIN = 0.6  # the chance that a join gets a gap or an overshoot, half each
 GAP = (1.0, 4.5)  # how far a line stops short of the line it meets, in pixels from its centre line
 OVERSHOOT = (0.5, 3.0)  # how far a line runs on past the line it meets, in pixels
@@ -45,6 +51,10 @@ CORNER = 55
 LEG = 3.0  # pixels: both lines at a corner must be at least this long, so a tight curve isn't split
 CURL_TURN = (40, 300)  # degrees the top of a curl turns through, from hardly curled to a tight spiral
 CURL_LEAN = (-15, 50)  # degrees the stem of a curl leans from upright, forwards positive
+# The gaps and overshoots at joins, and how far a glyph misses its guide lines, grow with `amount` only up to
+# this, the medium amount. Above it, only the shapes vary more (step 4): a gap wider than the pen can open a
+# closed shape, and the guide lines fix each drawing's size and height, so the height pairs stay apart.
+STEADY = 1.0
 
 
 def vary(strokes, script, rng, amount=1.0, on_lines=True, curl=0):
@@ -55,6 +65,7 @@ def vary(strokes, script, rng, amount=1.0, on_lines=True, curl=0):
     for anything else. Returns a list of strokes, each a list of (x, y) tuples.
     """
     px = render.scale(script)  # pixels per board unit
+    steady = min(amount, STEADY)
     strokes = [np.asarray(s, dtype=float).reshape(-1, 2) for s in strokes]
     points = np.concatenate(strokes)
     bounds = points.min(axis=0), points.max(axis=0)
@@ -64,8 +75,9 @@ def vary(strokes, script, rng, amount=1.0, on_lines=True, curl=0):
         pieces = [piece for s in strokes for piece in split_at_corners(s, LEG / px)]
         joins, touched = find_joins(pieces, guides.GUIDES["pen"] / 2 / px)
         pieces = bulged(pieces, touched, rng, amount, on_lines)
-    pieces, lines = displaced(pieces, bounds, script, rng, amount, on_lines)
-    pieces = with_joins(pieces, joins, rng, amount, px, lines if on_lines else [])
+        pieces = bent(pieces, touched, rng, amount, script, on_lines, LEG / px)
+    pieces, lines = displaced(pieces, bounds, script, rng, amount, on_lines, steady)
+    pieces = with_joins(pieces, joins, rng, steady, px, lines if on_lines else [])
     return inside(pieces, script, px, bounds[1][0] - bounds[0][0])
 
 
@@ -163,21 +175,54 @@ def bulged(pieces, touched, rng, amount, on_lines):
         if i in touched or len(piece) < 3:
             result.append(piece)
             continue
-        a, b = piece[0], piece[-1]
-        chord = b - a
-        length = np.linalg.norm(chord)
-        if length == 0:
+        bow, length = bow_of(piece)
+        if length == 0 or is_straight(bow, length):
             result.append(piece)
-            continue
-        t = (piece - a) @ chord / length**2
-        foot = a + t[:, None] * chord
-        bow = piece - foot
-        if np.max(np.linalg.norm(bow, axis=1)) < 0.08 * length:
-            result.append(piece)  # straight
             continue
         if on_lines:
             bow[:, 1] = 0
         result.append(piece + (factor - 1) * bow)
+    return result
+
+
+def bow_of(piece):
+    """How far each point of a piece lies from the line between its ends, as vectors, and that line's
+    length."""
+    a, b = piece[0], piece[-1]
+    chord = b - a
+    length = np.linalg.norm(chord)
+    if length == 0:
+        return np.zeros_like(piece), 0.0
+    t = (piece - a) @ chord / length**2
+    return piece - (a + t[:, None] * chord), length
+
+
+def is_straight(bow, length):
+    return np.max(np.linalg.norm(bow, axis=1)) < STRAIGHT * length
+
+
+def bent(pieces, touched, rng, amount, script, on_lines, shortest):
+    """Each straight piece bent into a gentle curve, either way, keeping its ends, as a hand draws a line it
+    means to be straight, such as a rune's branch (Mark, 2026-12-03): its middle moves sideways by about BEND
+    of its length. A piece another line ends on is left alone, so the two still meet, and so is one shorter
+    than `shortest`, and a Tengwar mark, whose bar would become a breve. Near a guide line, points aren't
+    moved up or down, so a bar along a line stays on it."""
+    lines = np.array(guides.board_lines(script), dtype=float)
+    result = []
+    for i, piece in enumerate(pieces):
+        sag = np.clip(rng.normal(0, BEND * amount), -2.5 * BEND * amount, 2.5 * BEND * amount)
+        bow, length = bow_of(piece)
+        if not on_lines or sag == 0 or i in touched or length < shortest or not is_straight(bow, length):
+            result.append(piece)
+            continue
+        if len(piece) < BEND_POINTS:
+            piece = np.array([at(piece, s) for s in np.linspace(0, arc(piece)[-1], BEND_POINTS)])
+        a, chord = piece[0], piece[-1] - piece[0]
+        t = np.clip((piece - a) @ chord / length**2, 0, 1)
+        offset = (sag * length * 4 * t * (1 - t))[:, None] * np.array([-chord[1], chord[0]]) / length
+        nearness = np.min(np.abs(piece[:, 1:2] - lines[None, :]), axis=1)
+        offset[:, 1] *= np.clip(nearness / FADE, 0, 1)
+        result.append(piece + offset)
     return result
 
 
@@ -195,14 +240,14 @@ def field(points, bounds, rng, sigma, reach):
     return weights @ pushes / np.sqrt((weights**2).sum(axis=1))[:, None]
 
 
-def displaced(pieces, bounds, script, rng, amount, on_lines):
+def displaced(pieces, bounds, script, rng, amount, on_lines, steady):
     """Every point moved by one smooth random displacement, so lines that meet still meet. On the guide
-    lines, points near a line aren't moved up or down, and each line is then moved a little as a whole.
-    Returns the pieces and the heights the glyph's lines have been moved to."""
+    lines, points near a line aren't moved up or down, and each line is then moved a little as a whole, by
+    the `steady` amount. Returns the pieces and the heights the glyph's lines have been moved to."""
     points = np.concatenate(pieces)
     shift = field(points, bounds, rng, SHIFT * amount, REACH)
     lines = np.array(guides.board_lines(script), dtype=float)
-    misses = np.clip(rng.normal(0, LINE * amount, size=len(lines)), -2 * LINE * amount, 2 * LINE * amount)
+    misses = np.clip(rng.normal(0, LINE * steady, size=len(lines)), -2 * LINE * steady, 2 * LINE * steady)
     if on_lines:
         nearness = np.min(np.abs(points[:, 1:2] - lines[None, :]), axis=1)
         shift[:, 1] *= np.clip(nearness / FADE, 0, 1)
