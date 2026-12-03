@@ -73,6 +73,6 @@ def test_tengwar_are_scored_whole_with_and_without_the_hook_above():
 
 
 def test_a_rune_is_fitted_to_the_lines_from_the_height_given():
-    half = [[[0.0, 0.1], [0.0, 0.6]]]  # half as tall as the lines
-    assert preprocess.fitted(half, "runes") == half
-    assert preprocess.fitted(half, "runes", fit_from=0.45) == [[[0.0, 0.0], [0.0, 1.0]]]
+    short = [[[0.0, 0.1], [0.0, 0.5]]]  # 0.4 of the rune's height
+    assert preprocess.fitted(short, "runes") == short
+    assert preprocess.fitted(short, "runes", fit_from=0.35) == [[[0.0, 0.0], [0.0, 1.0]]]

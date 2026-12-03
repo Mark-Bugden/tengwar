@@ -138,7 +138,7 @@ def test_the_fixture_covers_the_edges():
     assert np.abs(raised - fixture["tinco with three dots above"][1]).sum() > 20
 
 
-def test_a_rune_at_least_six_tenths_of_its_height_is_fitted_between_the_lines():
+def test_a_rune_at_least_0_45_of_its_height_is_fitted_between_the_lines():
     short = [[[0.2, 0.1], [0.2, 0.8]], [[0.2, 0.8], [0.5, 0.6]]]
     fitted = preprocess.fitted(short, "runes")
     assert np.allclose(fitted[0], [[0.2 / 0.7, 0], [0.2 / 0.7, 1]])
@@ -148,7 +148,7 @@ def test_a_rune_at_least_six_tenths_of_its_height_is_fitted_between_the_lines():
 
 
 def test_a_shorter_rune_and_a_tengwar_letter_stay_where_they_were_drawn():
-    stroke = [[[0.3, 0.2], [0.5, 0.75]]]  # 0.55 of the rune's height, just under six tenths
+    stroke = [[[0.3, 0.2], [0.5, 0.6]]]  # 0.4 of the rune's height, just under 0.45
     assert preprocess.fitted(stroke, "runes") == stroke
     letter = [[[0, 0.1], [0, 0.8]]]
     assert preprocess.fitted(letter, "tengwar") == letter

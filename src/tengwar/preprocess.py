@@ -9,7 +9,9 @@ keeping its shape, so that its lowest point is on the foot line and its highest 
 network trained on runes that touch both lines, give or take 3% of their height, and read one drawn 15%
 short only 80% right; fitted, it reads runes drawn short, tall, high or low 99.3% to 99.7% right. A
 shorter drawing is left as it is, so that cirth 55a and 56a, each a short stroke, stay short (Mark,
-2026-11-30). Tengwar keep their place on the lines.
+2026-11-30). FIT_FROM was 0.6 until Mark's drawings showed runes drawn a little short of it read wrong, and is
+0.45, above the tallest 55a or 56a he drew, 0.36 (Mark, 2026-12-03). Tengwar keep their place on the
+lines.
 """
 
 import numpy as np
