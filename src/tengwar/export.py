@@ -1,16 +1,21 @@
 """The networks' weights as the demo will read them (step 3, box 3).
 
 Each weight matrix and bias is stored as 16-bit integers with one scale, so a weight is its integer × the
-scale: the integers little-endian, in base64, as in Judging the Journey. A network's file is
-data/model/<script>.json, which git ignores until the demo uses it (step 5):
+scale: the integers little-endian, in base64, as in Judging the Journey. Training writes a network's file
+to data/model/<script>.json, which git ignores:
 
     {"script": "runes", "heads": {"shape": ["certh_01", ...]}, "layers": {"conv1.weight": {...}, ...}}
 
 where each layer is {shape, scale, values}, and the layers are named as in PyTorch (network.py).
+
+The demo runs the copies in demo/public/model/, which are committed. `uv run python -m tengwar.export`
+copies both networks there from data/model/, and checks they fit the budget. The demo's JavaScript forward
+pass is checked against PyTorch on those copies (tests/test_forward.py writes the fixture).
 """
 
 import base64
 import json
+import shutil
 
 import numpy as np
 
@@ -58,3 +63,26 @@ def write(exported_):
 
 def read(script):
     return json.loads(path(script).read_text(encoding="utf-8"))
+
+
+def demo_path(script):
+    return paths.DEMO_MODELS / f"{script}.json"
+
+
+def to_demo(scripts=("runes", "tengwar")):
+    """Copies the networks in data/model/ into the demo, and returns their sizes in bytes."""
+    sizes = {script: path(script).stat().st_size for script in scripts}
+    if sum(sizes.values()) > BUDGET:
+        raise ValueError(f"the networks take {sum(sizes.values()):,} bytes, over the budget of {BUDGET:,}")
+    paths.DEMO_MODELS.mkdir(parents=True, exist_ok=True)
+    for script in scripts:
+        shutil.copyfile(path(script), demo_path(script))
+    return sizes
+
+
+if __name__ == "__main__":
+    for script, size in to_demo().items():
+        print(
+            f"Copied {path(script).relative_to(paths.ROOT)} to {demo_path(script).relative_to(paths.ROOT)}: "
+            f"{size:,} bytes"
+        )

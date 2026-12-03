@@ -34,8 +34,10 @@ The files to edit:
 | `src/board.js` | The drawing board: the guide lines, and the visitor's strokes, drawn with the network's pen. |
 | `src/guides.js`, `src/guide_lines.json` | Where the guide lines fall on the board. The JSON is a copy of `reference/guide_lines.json`, which a Python test keeps the same. |
 | `src/drawing.js` | The strokes, as the board records them, in the guide lines' units. |
+| `src/picture.js` | The network's picture of a drawing, as `src/tengwar/preprocess.py` makes it. |
+| `src/network.js` | The networks' forward pass, ported from `src/tengwar/forward.py`: the feature maps and each head's outputs. |
 | `src/demo.css` | The demo's styles. Every selector goes through `[data-demo]`. |
 | `test/` | Tests of the code that doesn't need a browser. |
 | `collect/`, `vite.collect.js` | The collection page, which saves Mark's drawings into the repo's `drawings/` folder: the page (`page.js`), the dev server's handler that saves them (`server.js`, `store.js`), and Vite's setup for it, which adds the handler to `vite.config.js`'s. |
-| `public/data/`, `public/model/` | Runtime files: the glyph outlines and the networks' weights, as JSON. |
+| `public/data/`, `public/model/` | Runtime files: the glyph outlines and the networks' weights, as JSON. `uv run python -m tengwar.export` copies the networks into `public/model/` from the repo's `data/model/`, where training writes them; then write the forward-pass fixture again with `uv run python tests/test_forward.py`. |
 | `public/static.webp`, `thumb.webp`, `og.jpg` | Images. For now, a placeholder drawn in code. |
